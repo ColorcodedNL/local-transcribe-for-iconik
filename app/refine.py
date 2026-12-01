@@ -691,7 +691,7 @@ def save_to_iconik(item, version=""):
     discard_draft(item)
     with _lock:
         _sessions.pop(item, None)
-    print(f"Refine: correctie {transcription_id} staat op het asset ({written} regels).")
+    print(f"Refine: correctie {transcription_id} weggeschreven ({written} regels).")
     return {"transcription_id": transcription_id, "segments": written}
 
 

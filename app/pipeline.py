@@ -280,7 +280,7 @@ def process_asset(args, hf_token, on_info=None, prepared=None):
             save_waves(item_of(args), prepared.get("peaks"))
         raise
     transcription_id, written = result["id"], result["segments"]
-    print(f"\nKlaar. Transcript {transcription_id} staat op het asset.")
+    print(f"\nKlaar. Transcript {transcription_id} weggeschreven.")
     doc.source["transcription_id"] = transcription_id
     save_transcript(doc, item_of(args))
     save_waves(item_of(args), prepared.get("peaks"))
