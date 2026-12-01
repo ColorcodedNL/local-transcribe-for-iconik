@@ -201,6 +201,9 @@
 <figure class="half"><img src="images/mount-question.jpg" alt=""></figure>
 <p>If the archive is not mounted, the job stops with a message that the folder cannot be reached. Mount the archive and start the job again. If an asset has more than one media file, the app uses the first one.</p>
 
+<h3>Let Iconik ignore the files next to the media</h3>
+<p>When the app puts transcripts of local files next to media on storage that Iconik scans, Iconik turns every <code>.transcript.json</code> into a separate asset. Prevent that in Iconik under <b>Admin › Storages</b>: pick the storage and add <code>*.transcript.json</code> and <code>*.premiere.json</code> to <b>Files › Ignore Files Patterns</b>. Leave <code>.srt</code> and <code>.vtt</code> out: Iconik can link those to the clip.</p>
+
 <h2>The result in Iconik</h2>
 <p>The transcript appears on the asset under <b>Transcriptions</b>, with the speakers and the language. Rows from Iconik in the job list carry an <b>Iconik</b> label when the list also holds local files.</p>
 <figure><img src="images/iconik-transcript.jpg" alt=""></figure>

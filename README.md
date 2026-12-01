@@ -109,6 +109,8 @@ With Iconik the app writes its transcripts back as native Iconik transcriptions,
 1. An Iconik admin creates an application under **Admin, Application tokens, New application**: type **Browser or device app**, redirect URI `http://localhost:8765/oauth/callback`, scopes `assets:read`, `assets:write`, `collections:read`, `user_impersonation`.
 2. In the app, open **Settings › Integrations**, enter the Client ID, sign in to Iconik and click **Add the buttons to Iconik** when the app asks. That is needed once per Iconik environment.
 
+When the app writes transcripts of local files next to media on storage that Iconik scans, Iconik turns every `.transcript.json` into a separate asset. Prevent that under **Admin › Storages** in Iconik: add `*.transcript.json` and `*.premiere.json` to **Files › Ignore Files Patterns** of that storage. Leave `.srt` and `.vtt` out; Iconik can link those to the clip.
+
 The app keeps your Iconik login in the macOS keychain. Colleagues only install the app, enter the same Client ID and sign in with their own account. **+** under Integrations adds another Iconik environment, each with its own login; several environments are not yet tested with real, separate environments.
 
 The buttons in Iconik open the app through an `iconiktranscribe://` link. macOS does not tell an app which page opened such a link, so a web page that knows asset IDs from your environment could start jobs for them. The worst outcome is a new transcript replacing an earlier one from this app; other transcripts and corrections are never touched, and browsers ask before a site opens an app.
