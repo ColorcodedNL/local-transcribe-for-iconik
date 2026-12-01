@@ -32,7 +32,7 @@ import whisper_mlx
 import engine
 import pipeline
 
-APP_VERSION = "0.7.1"  # ook het versienummer van de app-bundel (build_bundle.sh leest het hier)
+APP_VERSION = "0.8.0"  # ook het versienummer van de app-bundel (build_bundle.sh leest het hier)
 RELEASES_REPO = "ColorcodedNL/local-transcribe"  # hier kijkt de app of er een nieuwere versie is
 # Oude namen van de repo: de app vraagt het daar als de nieuwe naam (nog) niet bestaat en neemt releases
 # van beide aan, zodat de repo hernoemd kan worden zonder dat apps hun updatemeldingen kwijtraken.

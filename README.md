@@ -1,14 +1,13 @@
 # Local Transcribe
 
 > [!IMPORTANT]
-> **New in 0.7: your own files, without Iconik.** The app was called Local Transcribe for Iconik; it now also works on its own.
+> **New in 0.8: transcripts for Adobe Premiere.** Transcribe once, and Premiere has the text with speakers in its Text panel, ready for Text-Based Editing and captions, without transcribing again.
 >
-> - **Drop files or a folder** on the window. The transcript lands next to the media as `clip.transcript.json`.
-> - **Watch folders:** new files in a folder you pick are transcribed by themselves, when the Mac has room.
-> - **Subtitles with every transcription,** if you want them: `.srt` or `.vtt`, made by the same rules as in Refine.
-> - **A Settings window,** and several Iconik environments side by side.
+> - **Turn it on** under Settings › Integrations, **+**, **Premiere**. Every transcription then also writes `clip.premiere.json`.
+> - **Local files and Iconik assets:** the Premiere file goes with the transcript, or next to the media on the Iconik storage.
+> - **Make them now** adds a Premiere file for every transcript you already have.
 >
-> 0.7 is a full release: install the `.dmg` from the [latest release](../../releases/latest). The old app can go to the Trash; your settings and login stay.
+> Apps on 0.7.1 install 0.8 with one click. Apps on 0.7.0 or older take the `.dmg` from the [latest release](../../releases/latest). New in 0.7: your own files without Iconik, watch folders and subtitles with every transcription.
 
 ![The job list: a dropped folder as a group, a watch folder and finished jobs](docs/images/app-jobs.png)
 
@@ -16,6 +15,7 @@ A Mac app that transcribes video and audio on your own machine, with word timing
 
 - **On its own:** drop files or folders on the window, or let it watch a folder. The transcript is written next to the media, in an [open format](docs/format/).
 - **With [Iconik](https://www.iconik.io):** pick an asset, a collection or a selection in Iconik and choose **Local Transcribe**. The app reads the file from your mounted storage and writes the transcript back to Iconik as a native transcription.
+- **With Adobe Premiere:** every transcript also comes as a file Premiere imports into its Text panel. See [Premiere](#premiere).
 
 Made for raw footage from post-production and archives: many audio tracks, whole folders or archives at once, spread over several Macs if you like.
 
@@ -31,6 +31,7 @@ Made for raw footage from post-production and archives: many audio tracks, whole
 - **Language per file**, detected from the loudest parts of the recording. Tested with Dutch and English.
 - **Filters.** Removes Whisper hallucinations and repetition loops, and skips files without intelligible speech instead of writing nonsense.
 - **Safe replacement.** A new run replaces only this app's earlier transcript, and only once the new one succeeded. Transcripts from other sources, files the app did not write and corrections made in Refine are never overwritten.
+- **Premiere.** A transcript file in Adobe's own format with every transcription, for Text-Based Editing and captions in Premiere. See [Premiere](#premiere).
 - **Iconik.** Native transcripts with speakers and word timing, started from buttons in Iconik, and optionally a queue in Iconik that several Macs work through in the background. See [Iconik](#iconik).
 - **Updates from inside the app.** Most are a one-click install of about a hundred KB, signed and verified before anything is written.
 
@@ -89,6 +90,22 @@ A transcript block is as long as someone talks; a subtitle has to be readable. *
 - **With every transcription.** Settings › Files › **Make subtitles with every transcription** (off by default, for local files) makes them right after the transcript, with a preset, as `.srt`, `.vtt` or both, with the transcript, next to the media or in one folder. They are the same subtitles Refine shows; once you change them there, a new transcription leaves them alone. The job list says how many have a warning.
 
 Subtitles only exist when you make them in Refine or turn on that setting. When the transcript changes afterwards, the subtitles stay and say so. The job list shows **Subtitles**; click it to open them.
+
+## Premiere
+
+![Settings › Integrations: the Premiere integration](docs/images/app-settings-premiere.png)
+
+Premiere can transcribe by itself, but that takes time per clip and does not work for every language. With the Premiere integration the app also writes a file in Adobe's transcript format with every transcription, with speakers and word timing.
+
+- **Turning it on.** Settings › Integrations, **+**, **Premiere**. It is on right away.
+- **Where the file goes.** For local files `clip.premiere.json` goes with the transcript, with the same name. For Iconik assets it goes next to the media on the storage, when the Mac can reach it. The app's own `clip.transcript.json` stays as it is.
+- **Existing transcripts.** **Make them now** writes a Premiere file for every transcript on the Mac that has none yet.
+- **In Premiere.** Put the clip in the Source Monitor, open the Transcript tab of the Text panel, choose **Import › Import transcript…** in the menu with the three dots and pick `clip.premiere.json`.
+- **English** is written as American English by default; British English is a setting. Languages Premiere does not know get Adobe's code for an unknown language.
+- **Never overwritten.** A Premiere file the app did not write, or that changed since, stays as it is.
+- With Iconik, add `*.premiere.json` to the ignored files of the storage too (see [Iconik: connecting](#iconik-connecting)).
+
+An extension that loads the transcripts for a whole bin at once is in development. Until it works, load them per clip as above.
 
 ## Iconik
 
@@ -217,6 +234,7 @@ Logs: `~/Library/Logs/Local Transcribe for Iconik/serve.log`.
 
 ## Roadmap
 
+- An extension for Premiere: load the transcripts of a whole bin at once, and refine Premiere's own transcripts in Refine
 - Translation, as a second transcript in the target language
 - Learn from corrections: better results per language and dialect, so users can improve untested languages themselves
 - A word list per project or collection, to help Whisper with names and jargon
@@ -230,6 +248,6 @@ Logs: `~/Library/Logs/Local Transcribe for Iconik/serve.log`.
 
 This project is released under the [MIT license](LICENSE). It builds on Whisper (OpenAI), MLX and mlx-whisper (Apple), pyannote (pyannoteAI), PyTorch, ffmpeg and pywebview. See [THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md).
 
-Not affiliated with or endorsed by Iconik or Backlight. Iconik is a trademark of its owner.
+Not affiliated with or endorsed by Iconik, Backlight or Adobe. Iconik is a trademark of its owner; Adobe and Premiere are trademarks of Adobe.
 
 Made by [Bastiaan van Oorde](https://github.com/ColorcodedNL), developed with AI assistance.
