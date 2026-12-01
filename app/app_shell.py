@@ -27,7 +27,8 @@ import sys
 import zipfile
 from pathlib import Path
 
-SHELL_VERSION = 6   # 0.7.0: de nieuwe naam (Local Transcribe.app) komt alleen met de dmg, dus iedereen naar de dmg
+SHELL_VERSION = 7   # 0.7.1: FFmpeg 9.0.3 komt alleen met de dmg, dus iedereen naar de dmg
+# (6: 0.7.0, de nieuwe naam Local Transcribe.app kwam alleen met de dmg)
 PUBLIC_KEY = "g4XE02D2oSS+XiFvXbzqQdRpF0Mboixkr8iKnKRIczM="  # Ed25519, base64
 
 APP_NAME = "Local Transcribe for Iconik"

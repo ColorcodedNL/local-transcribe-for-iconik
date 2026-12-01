@@ -17,7 +17,7 @@ Found something we missed? Open an issue, or for anything sensitive use a privat
 | --- | --- | --- | --- |
 | CPython | 3.12.16 | uv-managed Python, copied by `scripts/build_python.sh` | |
 | OpenSSL | 3.5.9 | linked into CPython | TLS to the Iconik API, Hugging Face and GitHub (updates) |
-| Expat | 2.10.0 | linked into CPython | |
+| Expat | 2.11.0 | linked into CPython | |
 | FFmpeg (ffmpeg, ffprobe) | 9.0.3 | built from the official tarball by `scripts/build_ffmpeg.sh`, sha256 checked | `--disable-gpl --disable-nonfree --disable-autodetect --disable-network --enable-zlib`. Runs as a separate process per file |
 | zlib | 1.3.2 | bundled in the torchcodec wheel | |
 | zlib-ng (compat) | 1.3.1 | bundled in the Pillow wheel | |
@@ -178,6 +178,7 @@ Vulnerabilities in distributed training, CUDA, server use of torch, lightning or
 | 2026-11-26 | FFmpeg 9.0.3 | FFmpeg 9.0.2 | Not released yet | Newest tag is still n9.0.2; CVE-2026-107678 and -107677 stay open. The planned FFmpeg rebuild replaces waiting for 9.0.3 |
 | 2026-12-01 | pip-audit, all 148 packages in `uv.lock` | Python packages | Not affected | No known vulnerabilities |
 | 2026-12-01 | FFmpeg 9.0.3 | FFmpeg 9.0.3 | Fixed in 0.7.1 | CVE-2026-107678 (stack exhaustion in the MOV demuxer) is fixed in 9.0.3. Whether 9.0.3 also fixes CVE-2026-107677 is not confirmed yet |
+| 2026-12-01 | libexpat 2.11.0 | Expat 2.11.0 | Fixed in 0.7.1 | Came with the rebuilt CPython 3.12.16 from uv; newer than 2.10.0 |
 | 2026-12-01 | OpenSSL 3.5.10 | OpenSSL 3.5.9 | Low, fix released | 3.5.10 was tagged on 1 Dec 2026. All fixes are Low and do not touch CPython's TLS client (see 2026-11-26). OpenSSL comes with uv's CPython build; taken when that build ships 3.5.10 |
 | 2026-10-23 | Supply chain | Whisper model | Fixed in 0.4.1 | Pinned to revision `49e6aa2` (`MODEL_REVISIONS` in `app/whisper_mlx.py`). Every release checks for a newer revision and ships it after testing |
 
