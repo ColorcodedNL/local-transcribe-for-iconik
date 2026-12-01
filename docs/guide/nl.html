@@ -133,6 +133,31 @@
 </ul>
 <p>De ondertitels worden direct na het transcript gemaakt. Het zijn dezelfde ondertitels die Refine laat zien, dus je kunt ze daar nakijken en verbeteren. Heb je ze in Refine veranderd, dan laat een nieuwe transcriptie ze met rust. De opdrachtenlijst zegt hoeveel er een waarschuwing hebben, bijvoorbeeld "ondertitels, 3 met een waarschuwing".</p>
 
+<h2 class="new">Premiere</h2>
+<p>Premiere kan zelf transcriberen, maar dat kost tijd per clip en werkt niet voor elke taal. Met de koppeling Premiere maakt de app bij elk transcript ook een bestand dat Premiere kan inlezen. In Premiere heb je dan direct de tekst met sprekers in het Text-paneel, voor Text-Based Editing en ondertitels, zonder dat Premiere opnieuw hoeft te transcriberen.</p>
+<h3>Aanzetten</h3>
+<ol>
+<li>Open Instellingen › Integraties en klik op <b>+</b>.</li>
+<li>Kies <b>Premiere</b>. De koppeling staat meteen aan.</li>
+</ol>
+<p>Vanaf dan komt er bij elke transcriptie en na elke keer opslaan in Refine een bestand <code>clip.premiere.json</code> bij. Het eigen transcript van de app (<code>clip.transcript.json</code>) blijft zoals het is: het Premiere-bestand komt ernaast.</p>
+<ul>
+<li><b>Lokale bestanden</b>: het Premiere-bestand komt bij het transcript, met dezelfde naam.</li>
+<li><b>Iconik-assets</b>: het Premiere-bestand komt naast de media op de opslag, als deze Mac erbij kan. Het transcript zelf staat in Iconik.</li>
+<li><b>Engels als</b>: Premiere kent Amerikaans en Brits Engels, Whisper niet. Standaard is Amerikaans.</li>
+</ul>
+<p>Heb je al transcripten van voordat je de koppeling aanzette, klik dan op <b>Maak ze nu</b>. De app maakt dan een Premiere-bestand voor elk transcript op deze Mac dat er nog geen heeft. Dat gebeurt op de achtergrond; de teller onder de knop zegt hoeveel er gemaakt en overgeslagen zijn.</p>
+<p>De app overschrijft geen Premiere-bestand dat hij niet zelf schreef, of dat iemand daarna veranderde.</p>
+<h3>Een transcript laden in Premiere</h3>
+<ol>
+<li>Zet de clip in de Source Monitor.</li>
+<li>Open in het Text-paneel de tab <b>Transcript</b>.</li>
+<li>Kies in het menu met de drie puntjes <b>Import › Import Static Transcript</b>.</li>
+<li>Kies het bestand <code>clip.premiere.json</code> naast het transcript.</li>
+</ol>
+<p>Een extensie voor Premiere die de transcripten voor een hele bin in één keer laadt, is in ontwikkeling. Tot die er is, laad je ze per clip zoals hierboven.</p>
+<p>Werk je met Iconik, zet dan <code>*.premiere.json</code> bij de genegeerde bestanden van je opslag. Zie <b>Bestanden naast de media laten negeren</b> in het deel over Iconik.</p>
+
 <h2 class="new">Instellingen</h2>
 <p>Open Instellingen met het tandwiel rechtsboven in het venster, met Cmd+, of via het icoon in de menubalk. Wijzigingen gelden meteen.</p>
 <ul>

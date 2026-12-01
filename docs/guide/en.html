@@ -133,6 +133,31 @@
 </ul>
 <p>The subtitles are made right after the transcript. They are the same subtitles Refine shows, so you can check and correct them there. Once you change them in Refine, a new transcription leaves them alone. The job list says how many have a warning, for example "subtitles, 3 with a warning".</p>
 
+<h2 class="new">Premiere</h2>
+<p>Premiere can transcribe by itself, but that takes time per clip and does not work for every language. With the Premiere integration the app also makes a file Premiere can read with every transcript. Premiere then has the text with speakers in the Text panel right away, for Text-Based Editing and captions, without transcribing again.</p>
+<h3>Turning it on</h3>
+<ol>
+<li>Open Settings › Integrations and click <b>+</b>.</li>
+<li>Choose <b>Premiere</b>. The integration is on right away.</li>
+</ol>
+<p>From then on every transcription, and every save in Refine, adds a file <code>clip.premiere.json</code>. The app's own transcript (<code>clip.transcript.json</code>) stays as it is: the Premiere file comes next to it.</p>
+<ul>
+<li><b>Local files</b>: the Premiere file goes with the transcript, with the same name.</li>
+<li><b>Iconik assets</b>: the Premiere file goes next to the media on the storage, when this Mac can reach it. The transcript itself is in Iconik.</li>
+<li><b>English as</b>: Premiere has American and British English, Whisper does not. The default is American.</li>
+</ul>
+<p>If you already have transcripts from before you turned the integration on, click <b>Make them now</b>. The app then makes a Premiere file for every transcript on this Mac that has none yet. This runs in the background; the counter under the button says how many were made and skipped.</p>
+<p>The app never overwrites a Premiere file it did not write, or that someone changed since.</p>
+<h3>Loading a transcript in Premiere</h3>
+<ol>
+<li>Put the clip in the Source Monitor.</li>
+<li>Open the <b>Transcript</b> tab of the Text panel.</li>
+<li>In the menu with the three dots, choose <b>Import › Import Static Transcript</b>.</li>
+<li>Pick the file <code>clip.premiere.json</code> next to the transcript.</li>
+</ol>
+<p>An extension for Premiere that loads the transcripts for a whole bin at once is in development. Until then, load them per clip as above.</p>
+<p>If you work with Iconik, add <code>*.premiere.json</code> to the ignored files of your storage. See <b>Let Iconik ignore the files next to the media</b> in the part about Iconik.</p>
+
 <h2 class="new">Settings</h2>
 <p>Open Settings with the gear at the top right of the window, with Cmd+, or from the menu bar icon. Changes apply at once.</p>
 <ul>
