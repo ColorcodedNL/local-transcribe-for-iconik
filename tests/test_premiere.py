@@ -156,6 +156,8 @@ import serve  # noqa: E402
 
 serve.jobs_path = lambda: tmp / "support" / "jobs.json"
 serve.print = lambda *a, **k: None
+ICON = "data:image/png;base64,TEST"
+serve.premiere_icon = lambda: ICON   # nooit in de echte /Applications kijken (op een Mac staat Premiere er misschien)
 again = serve.add_integration(kind="premiere")
 check("+ Premiere: hooguit één", again["ok"] is False and len(serve.premieres()) == 1)
 check("+ onbekende soort geweigerd", serve.add_integration(kind="nextcloud")["ok"] is False)
@@ -188,8 +190,8 @@ check("Iconik: naast de media op de opslag", [r["state"] for r in results] == ["
 check("zonder transcript op deze Mac: niets", serve.export_transcript("local:bestaatniet") == [])
 # --- het venster: Instellingen › Integraties ---
 rows = serve.integration_rows()
-check("de lijst toont Premiere met de status", rows == [{"id": instance, "type": "premiere", "name": "Premiere",
-                                                            "icon": None, "account": "aan"}])
+check("de lijst toont Premiere met de status en het icoon van deze Mac", rows == [
+    {"id": instance, "type": "premiere", "name": "Premiere", "icon": ICON, "account": "aan"}], rows)
 shown = serve.settings_data("iconik")
 check("zonder Iconik opent de tab op Premiere", shown["extra"]["kind"] == "premiere" and shown["extra"]["instance"] == instance
       and {s["key"] for s in shown["settings"]} == {"premiere.enabled", "premiere.local", "premiere.iconik", "premiere.english"})
