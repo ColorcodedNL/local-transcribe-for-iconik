@@ -298,6 +298,8 @@ const inst = (sep = "&") => ui.instance ? `${sep}instance=${encodeURIComponent(u
 const GROUP = {general: "general", transcription: "transcription", files: "files", integrations: "iconik"};   // tab -> groep in het schema
 const PREMIERE = '<span class="ico pr"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16M4 9h11M4 14h7v5H4zM13 14h7v5h-7z"/></svg></span>';
 const PREMIERE_BIG = PREMIERE.replace('class="ico pr"', 'class="ico pr big"');
+// Premiere: het icoon van de Premiere op deze Mac (de app leest het uit die app zelf), anders het eigen teken.
+const premiereLogo = (icon, big) => icon ? logo(icon, big) : big ? PREMIERE_BIG : PREMIERE;
 const PLUG = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0V7zM12 16v5"/></svg>';
 
 const $ = id => document.getElementById(id);
@@ -426,7 +428,7 @@ function drawIntegrations() {
   const x = data.extra, v = data.values, w = x.worker;
   const has = x.instances.some(i => i.type === "iconik") || x.account !== "geen";
   const DOT = {gebruiker: "on", token: "on", uitgelogd: "off", geen: "", aan: "on", uit: ""}, dot = DOT[x.account];
-  const item = i => `<button class="item" data-instance="${esc(i.id)}" aria-current="${i.id === x.instance}">${i.type === "premiere" ? PREMIERE : logo(i.icon)}`
+  const item = i => `<button class="item" data-instance="${esc(i.id)}" aria-current="${i.id === x.instance}">${i.type === "premiere" ? premiereLogo(i.icon) : logo(i.icon)}`
     + `<span class="nm">${esc(i.name)}<small>${esc(T.short[i.account])}</small></span><i class="dot ${DOT[i.account]}"></i></button>`;
   const rows = x.instances;
   const list = `<div class="ilist"><div class="items">` +
@@ -488,7 +490,7 @@ function drawIntegrations() {
 
 function drawPremiere(x) {
   const on = data.values["premiere.enabled"], b = x.backfill || {};
-  let html = `<div class="ihead">${PREMIERE_BIG}<div><div class="iname">Premiere</div><div class="state"><i class="dot ${on ? "on" : ""}"></i>${esc(T.short[on ? "aan" : "uit"])}</div></div></div>`;
+  let html = `<div class="ihead">${premiereLogo(x.premiere_icon, true)}<div><div class="iname">Premiere</div><div class="state"><i class="dot ${on ? "on" : ""}"></i>${esc(T.short[on ? "aan" : "uit"])}</div></div></div>`;
   const rows = [settingRow(spec("premiere.enabled"))];
   if (on) rows.push(settingRow(spec("premiere.local")), settingRow(spec("premiere.iconik")), settingRow(spec("premiere.english")));
   html += group(T.prFiles, rows);
@@ -554,7 +556,7 @@ function confirmAdd() {
   sheet.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(T.addWhat)}"><h2>${esc(T.addWhat)}</h2>
     <div class="help" style="margin:8px 0 10px">${esc(T.addWhatHelp)}</div>
     <div class="grp"><div class="row"><div class="kind">${logo(data.extra.icon)}<div class="lbl">Iconik</div></div><div class="ctl"><button class="btn" id="addKindIconik">${esc(T.addIconik)}</button></div></div>
-    <div class="row"><div class="kind">${PREMIERE}<div class="lbl">Premiere<div class="help">${esc(T.addPremiereHelp)}</div></div></div><div class="ctl"><button class="btn" id="addKindPremiere">${esc(T.addPremiere)}</button></div></div></div>
+    <div class="row"><div class="kind">${premiereLogo(data.extra.premiere_icon)}<div class="lbl">Premiere<div class="help">${esc(T.addPremiereHelp)}</div></div></div><div class="ctl"><button class="btn" id="addKindPremiere">${esc(T.addPremiere)}</button></div></div></div>
     <div class="err" id="addErr"></div>
     <div class="foot" style="justify-content:flex-end"><button class="btn" id="addCancel">${esc(T.cancel)}</button></div></div>`;
   sheet.hidden = false;

@@ -119,11 +119,19 @@ def iconik_rows():
     return rows
 
 
+def premiere_icon():
+    """Het icoon van de Premiere op deze Mac (uit die app zelf), of None: dan het eigen teken van het venster."""
+    try:
+        return system.installed_app_icon("Adobe Premiere*")
+    except Exception:
+        return None
+
+
 def integration_rows():
     """Alle koppelingen voor de lijst in Instellingen: de Iconiks, dan Premiere (aan of uit, met een eigen icoon)."""
     rows = iconik_rows()
     for instance in premieres():
-        rows.append({"id": instance, "type": "premiere", "name": "Premiere", "icon": None,
+        rows.append({"id": instance, "type": "premiere", "name": "Premiere", "icon": premiere_icon(),
                      "account": "aan" if setting.get("premiere.enabled", instance) else "uit"})
     return rows
 
@@ -1317,7 +1325,7 @@ def _iconik_extra(instance=None):
             "account": account, "user": bits(instance)["who"].get("name", ""),
             "has_client_id": bool(client_id), "actions": bits(instance)["actions"].get("state", "onbekend"),
             "mounts": mount_list(setting.get("iconik.mounts", instance), instance) if instance else [],
-            "worker": worker, "icon": integration_icon(instance)}
+            "worker": worker, "icon": integration_icon(instance), "premiere_icon": premiere_icon()}
 
 
 backfill = {"running": False, "written": 0, "kept": 0, "skipped": 0, "failed": 0, "done": False}
@@ -1326,7 +1334,7 @@ backfill = {"running": False, "written": 0, "kept": 0, "skipped": 0, "failed": 0
 def _premiere_extra(instance=None):
     return {"kind": "premiere", "instances": integration_rows(), "instance": instance, "name": "Premiere",
             "has_iconik": bool(iconiks()), "backfill": dict(backfill),
-            "icon": integration_icon(first_iconik()) if iconiks() else None}
+            "icon": integration_icon(first_iconik()) if iconiks() else None, "premiere_icon": premiere_icon()}
 
 
 def premiere_backfill():

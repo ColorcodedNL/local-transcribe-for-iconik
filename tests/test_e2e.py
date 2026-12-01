@@ -950,14 +950,14 @@ with sync_playwright() as p:
         pr = app_settings.instances("premiere")
         check("Premiere: toegevoegd en gekozen, standaard aan, met eigen icoon en de melding over de scanfilter",
               len(pr) == 1 and page.locator("#f-premiere-enabled").is_checked() and page.locator("#premiereIconik").count() == 1
-              and page.locator(".item .ico.pr").count() == 1 and page.locator("#backfill").count() == 1)
+              and page.locator(f'.item[data-instance="{pr[0]}"] .ico').count() == 1 and page.locator("#backfill").count() == 1)
         page.locator("#f-premiere-english").select_option("en-gb")
         page.wait_for_timeout(500)
         check("Premiere: Engels als Brits bewaard", app_settings.stored("premiere.english", pr[0]) == "en-gb")
         page.locator("#addIntegration").click()
         check("+ met Premiere er al: meteen een Iconik", page.locator("#addName").count() == 1)
         page.locator("#addCancel").click()
-        page.locator(".item .ico.pr").click()
+        page.locator(f'.item[data-instance="{pr[0]}"]').click()
         page.locator("#f-premiere-enabled").wait_for(timeout=5000)
         page.locator("#removeIntegration").click()
         check("− bij Premiere: een eigen vraag", page.locator(".sheet h2").inner_text() == "Premiere verwijderen?")

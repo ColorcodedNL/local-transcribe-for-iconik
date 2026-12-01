@@ -278,6 +278,35 @@ def set_login_item(on, bundle, marker):
     }))
 
 
+# --- het icoon van een geïnstalleerde app ---
+
+@functools.lru_cache(maxsize=8)
+def installed_app_icon(pattern, size=64, roots=Path("/Applications")):
+    """Het icoon van een app die op deze Mac staat, als data:-adres (PNG), of None. `pattern` zoekt in
+    /Applications, ook één map diep (Adobe zet Premiere in een eigen map), zonder Beta. Het icoon komt uit de app zelf,
+    zoals de Finder het toont; de app neemt geen icoon van een ander mee (zie premiere.py). Eén keer per start."""
+    import base64
+    import plistlib
+    import tempfile
+    found = sorted([p for p in list(roots.glob(pattern + ".app")) + list(roots.glob(f"{pattern}/{pattern}.app"))
+                    if "beta" not in p.name.lower()], key=lambda p: p.name, reverse=True)
+    for app in found:
+        try:
+            info = plistlib.loads((app / "Contents" / "Info.plist").read_bytes())
+            name = info.get("CFBundleIconFile") or ""
+            icns = app / "Contents" / "Resources" / (name if name.endswith(".icns") else name + ".icns")
+            if not name or not icns.is_file():
+                continue
+            with tempfile.TemporaryDirectory() as folder:
+                out = Path(folder) / "icon.png"
+                subprocess.run(["sips", "-s", "format", "png", "--resampleHeightWidthMax", str(size), str(icns),
+                                "--out", str(out)], capture_output=True, timeout=10, check=True)
+                return "data:image/png;base64," + base64.b64encode(out.read_bytes()).decode()
+        except (OSError, ValueError, subprocess.SubprocessError, plistlib.InvalidFileException):
+            continue
+    return None
+
+
 # --- deze computer ---
 
 @functools.lru_cache(maxsize=1)

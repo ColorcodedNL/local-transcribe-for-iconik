@@ -217,12 +217,43 @@ check("Maak ze nu: wat er al staat wordt overgeslagen", serve.backfill["skipped"
 
 check("het venster kiest Premiere bij het gekozen exemplaar",
       'key.startsWith("premiere.")' in Path("app/settings.html").read_text())
-check("geen logo van Adobe: een eigen icoon", "PREMIERE = '<span class=\"ico pr\">" in Path("app/settings.html").read_text())
+check("het eigen teken voor als Premiere niet op de Mac staat", "PREMIERE = '<span class=\"ico pr\">" in Path("app/settings.html").read_text())
 removed = serve.remove_integration(instance)
 check("− Premiere: weg, zonder iets van Iconik te doen", removed == {"ok": True, "note": ""} and serve.premieres() == [])
 check("na verwijderen: wat er al stond blijft staan", (media.parent / "interview.premiere.json").is_file())
 check("na verwijderen: geen export meer", serve.export_transcript(item) == [])
 check("Maak ze nu zonder Premiere: geweigerd", serve.premiere_backfill()["ok"] is False)
+# --- het icoon van de Premiere op deze Mac ---
+import plistlib  # noqa: E402
+import platform_mac  # noqa: E402
+import system  # noqa: E402
+
+apps = tmp / "Applications"
+for folder, name in (("Adobe Premiere 2026", "Adobe Premiere 2026"), ("Adobe Premiere (Beta)", "Adobe Premiere (Beta)")):
+    contents = apps / folder / f"{name}.app" / "Contents"
+    (contents / "Resources").mkdir(parents=True)
+    (contents / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIconFile": "Premiere"}))
+    (contents / "Resources" / "Premiere.icns").write_bytes(b"icns")
+calls = []
+real_run = platform_mac.subprocess.run
+
+
+def fake_run(args, **kwargs):
+    calls.append(args)
+    Path(args[args.index("--out") + 1]).write_bytes(b"\x89PNG")
+    return types.SimpleNamespace(returncode=0)
+
+
+platform_mac.subprocess.run = fake_run
+icon = platform_mac.installed_app_icon("Adobe Premiere*", roots=apps)
+platform_mac.subprocess.run = real_run
+check("icoon: uit de app zelf, via sips, als PNG", icon == "data:image/png;base64,iVBORw==" and calls
+      and calls[0][0] == "sips" and calls[0][-3].endswith("Adobe Premiere 2026.app/Contents/Resources/Premiere.icns"), calls)
+check("icoon: niet uit de Beta", all("Beta" not in " ".join(c) for c in calls))
+check("icoon: zonder Premiere op de Mac geen icoon", platform_mac.installed_app_icon("Bestaat Niet*", roots=apps) is None)
+check("icoon: via system, onder een vaste naam", "installed_app_icon" in system.NAMES and system.installed_app_icon is platform_mac.installed_app_icon)
+check("icoon: het venster valt terug op het eigen teken", "const premiereLogo = (icon, big) => icon ? logo(icon, big)" in Path("app/settings.html").read_text())
+
 check("premiere.py gaat mee in een code-update", '"premiere.py"' in Path("tools/make_manifest.py").read_text())
 
 print("ALLES OK" if not fails else f"{fails} FOUT(EN)")
