@@ -1368,10 +1368,27 @@ SETTINGS_DATA = {"general": _general_extra, "transcription": _transcription_extr
                  "iconik": _iconik_extra}
 
 
-def add_integration(name=""):
-    """Een Iconik toevoegen (de knop + bij Integraties), met de naam uit het venster. Een naam gelijk aan de automatische
-    wordt niet bewaard, zodat de nummering vanzelf klopt als er later een weggaat."""
-    instance = setting.add_integration("iconik")
+ADDABLE = ("iconik", "premiere")   # wat + bij Integraties kan toevoegen
+SINGLE = ("premiere",)             # soorten waar er hooguit één van is: niets verschilt per exemplaar
+
+
+def premieres():
+    return setting.instances("premiere")
+
+
+def add_integration(name="", kind="iconik"):
+    """Een koppeling toevoegen (de knop + bij Integraties): een Iconik, met de naam uit het venster, of Premiere Pro.
+    Een naam gelijk aan de automatische wordt niet bewaard, zodat de nummering vanzelf klopt als er later een weggaat."""
+    kind = kind or "iconik"
+    if kind not in ADDABLE:
+        return {"ok": False, "error": transcribe.L("Onbekende integratie.", "Unknown integration.")}
+    if kind in SINGLE and setting.instances(kind):
+        return {"ok": False, "error": transcribe.L("Die integratie staat er al.", "That integration is already there.")}
+    connectors.load(kind)   # meldt de soort en zijn instellingen aan
+    instance = setting.add_integration(kind)
+    if kind != "iconik":
+        print(f"[{datetime.now():%H:%M:%S}] integratie toegevoegd: {instance}")
+        return {"ok": True, "id": instance}
     name = " ".join(str(name or "").split())[:40]
     if name and name != iconik_name(instance, own=False):
         setting.put("iconik.name", name, instance)
@@ -1976,7 +1993,7 @@ def _integrations_remove(h, r):
 
 @route("/integrations/add", protected=True)
 def _integrations_add(h, r):
-    return h.reply_json(add_integration(r.first("name") or ""))
+    return h.reply_json(add_integration(r.first("name") or "", r.first("kind") or "iconik"))
 
 
 @route("/local/add", protected=True)
@@ -2234,7 +2251,9 @@ def _refine_discard(h, r, item):
 
 @refine_route("/refine/save", methods=("POST",), limit=65536)
 def _refine_save(h, r, item):
-    return h.reply_json(refine.save_to_iconik(item, transcribe.APP_VERSION))
+    result = refine.save_to_iconik(item, transcribe.APP_VERSION)
+    export_transcript(item)   # Premiere Pro krijgt de correctie
+    return h.reply_json(result)
 
 
 @refine_route("/refine/subtitles/preview", methods=("POST",), limit=4096)
@@ -2749,6 +2768,7 @@ def worker():
         refine.drop_session(job.item)   # Refine leest het nieuwe transcript, niet wat het nog van ervoor had
         if job.status == "klaar":
             auto_subtitles(job)
+            export_transcript(job.item)
         if job.path and job.status in ("fout", "overgeslagen"):
             local_files.skip(job.path)   # een gevolgde map probeert dit bestand pas weer als het verandert
         job.set(finished=datetime.now())
@@ -2769,6 +2789,55 @@ def worker():
                 threading.Thread(target=release_later, args=(activity["done"],), daemon=True).start()
             else:
                 release_models_now()
+
+
+def export_base(item, doc):
+    """Waar bestanden van een export-koppeling (Premiere Pro) komen, als pad zonder achtervoegsel. Lokaal: bij het
+    transcript, met dezelfde basisnaam (ook clip.mxf, ook een andere plek uit stap 6d). Iconik: naast de media op de
+    opslag. None als de media van een Iconik-asset niet bereikbaar is."""
+    if items.source(item) == local_files.NAME:
+        key = items.key(item)
+        target, _ = local_files.target_for(local_files.media_path(key), key)
+        return target.with_name(target.name[:-len(local_files.SUFFIX)])
+    media = (doc.get("source") or {}).get("media") or ""
+    try:
+        if not media or not Path(media).is_file():
+            return None
+    except OSError:
+        return None
+    return Path(media).with_name(Path(media).stem)
+
+
+def export_transcript(item):
+    """Na een klare transcriptie en na opslaan in Refine: elke koppeling met export krijgt het transcript van deze Mac.
+    Gaat het mis, dan blijft alles verder zoals het is; alleen dat bestand ontbreekt. Geeft de uitkomsten."""
+    instances = connectors.instances("export")
+    if not instances:
+        return []
+    try:
+        doc = json.loads(items.path(transcribe.TRANSCRIPTS_DIR, item, ".json").read_text())
+        place = export_base(item, doc)
+    except (OSError, ValueError, Problem) as error:
+        print(f"Premiere-bestand niet gemaakt: {type(error).__name__}")
+        return []
+    if place is None:
+        print("Premiere-bestand niet gemaakt: de media is op deze Mac niet bereikbaar.")
+        return []
+    origin = "iconik" if items.is_iconik(item) else "local"
+    results = []
+    for instance in instances:
+        try:
+            result = connectors.call(instance, "export", doc=doc, base_path=str(place), origin=origin)
+        except Exception as error:   # een koppeling mag de opdracht niet laten mislukken
+            result = {"state": "failed", "detail": f"{type(error).__name__}: {error}"}
+        if result.get("state") == "written":
+            print(f"Premiere-bestand: {Path(result['path']).name}")
+        elif result.get("state") == "kept":
+            print(f"Premiere-bestand: {Path(result['path']).name} staat er al en is niet van deze app; blijft staan.")
+        elif result.get("state") == "failed":
+            print(f"Premiere-bestand niet gemaakt: {result.get('detail', '')}")
+        results.append(result)
+    return results
 
 
 def auto_subtitles(job):

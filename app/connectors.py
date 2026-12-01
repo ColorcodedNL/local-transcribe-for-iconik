@@ -39,6 +39,7 @@ CAPABILITIES = (
     "read_back",    # een transcript teruglezen (Refine)
     "queue",        # een wachtrij die meerdere Macs delen (opdrachten op afstand)
     "auto_scan",    # zelf werk zoeken als deze Mac ruimte heeft (automatisch transcriberen)
+    "export",       # elk klaar of gecorrigeerd transcript ontvangen en ergens anders neerzetten (Premiere Pro)
 )
 
 # Per capability de functies die een connector dan heeft. De betekenis staat bij de connector zelf (iconik.py).
@@ -49,10 +50,11 @@ FORM = {
     "read_back": ("read",),
     "queue": ("poll", "report", "beat"),
     "auto_scan": (),                                       # poll neemt dan ook automatisch werk mee
+    "export": ("export",),
 }
 
 # Welke module bij welke soort hoort. Pas geladen als iemand hem nodig heeft.
-KINDS = {"iconik": "iconik", "local": "local_files"}
+KINDS = {"iconik": "iconik", "local": "local_files", "premiere": "premiere"}
 
 # Bronnen die bij de app zelf horen en geen koppeling zijn: ze staan niet onder integrations in config.json, hebben
 # geen exemplaar-ID en precies één "exemplaar" met hun eigen naam (local: losse bestanden op deze Mac, stap 6).
