@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Probe (Premiere stap 1): zet een transcript van Local Transcribe om naar het JSON-formaat dat Premiere Pro
-importeert (Text-paneel › Transcript › … › Import › Import Static Transcript). Alleen de standaardbibliotheek.
+importeert (Text-paneel › Transcript › … › Import › Import transcript…). Alleen de standaardbibliotheek.
 
     python3 tools/premiere_probe.py clip.transcript.json [uit.json]
 

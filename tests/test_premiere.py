@@ -101,7 +101,7 @@ try:
     check("zonder tekst: ValueError", False)
 except ValueError:
     check("zonder tekst: ValueError", True)
-check("het bewijs van 1 december staat in de module", "Import Static Transcript" in Path("app/premiere.py").read_text())
+check("het bewijs van 1 december staat in de module", "Import › Import transcript…" in Path("app/premiere.py").read_text())
 
 # --- de koppeling ---
 check("export is een capability met een functie", "export" in connectors.CAPABILITIES and connectors.FORM["export"] == ("export",))
