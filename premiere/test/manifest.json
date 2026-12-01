@@ -1,0 +1,23 @@
+{
+  "manifestVersion": 5,
+  "id": "nl.colorcoded.local-transcribe.premiere-test",
+  "name": "Local Transcribe (test)",
+  "version": "0.0.1",
+  "main": "index.html",
+  "host": {
+    "app": "premierepro",
+    "minVersion": "25.6.0"
+  },
+  "entrypoints": [
+    {
+      "type": "panel",
+      "id": "localTranscribeTest",
+      "label": { "default": "Local Transcribe (test)" },
+      "minimumSize": { "width": 260, "height": 200 },
+      "preferredDockedSize": { "width": 320, "height": 360 }
+    }
+  ],
+  "requiredPermissions": {
+    "localFileSystem": "fullAccess"
+  }
+}
