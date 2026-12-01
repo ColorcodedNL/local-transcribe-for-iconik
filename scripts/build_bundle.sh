@@ -66,8 +66,8 @@ mkdir -p "$RES/bin" "$RES/models" "$RES/licenses"
 cp "$HERE/build/ffmpeg-out/bin/ffmpeg" "$HERE/build/ffmpeg-out/bin/ffprobe" "$RES/bin/"
 cp "$HERE/docs/licenses/ffmpeg-COPYING.LGPLv2.1.txt" "$RES/licenses/ffmpeg-COPYING.LGPLv2.1.txt"
 cat > "$RES/licenses/ffmpeg-README.txt" <<'TXT'
-FFmpeg 9.0.2 (ffmpeg and ffprobe), licensed under the LGPL version 2.1 or later.
-Source: https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz
+FFmpeg 9.0.3 (ffmpeg and ffprobe), licensed under the LGPL version 2.1 or later.
+Source: https://ffmpeg.org/releases/ffmpeg-9.0.3.tar.xz
 Built unmodified with: ./configure --disable-gpl --disable-nonfree --disable-autodetect --enable-zlib --disable-doc --disable-ffplay --disable-debug --disable-network
 TXT
 MODEL_SRC="$HOME/Library/Application Support/Local Transcribe for Iconik/models/speaker-diarization-community-1"

@@ -66,21 +66,24 @@ def bad_versions(code_dir=app_shell.CODE_DIR):
 
 
 def find_update(release, repo, running_version, shell_version, bad=()):
-    """Wat een release biedt: {"version", "url", "mode": "code" of "dmg", ...} of None als hij niet nieuwer is."""
+    """Wat een release biedt: {"version", "url", "mode": "code" of "dmg", ...} of None als hij niet nieuwer is.
+    repo is één naam of een rij namen (de nieuwe en de oude naam van de repo); de pagina en de bestanden
+    moeten van een van die namen komen."""
+    repos = (repo,) if isinstance(repo, str) else tuple(repo)
     latest = (release.get("tag_name") or "").lstrip("vV")
     page = release.get("html_url") or ""
-    if not VERSION_RE.match(latest) or not page.startswith(f"https://github.com/{repo}/"):
+    if not VERSION_RE.match(latest) or not any(page.startswith(f"https://github.com/{r}/") for r in repos):
         return None
     if app_shell.version_tuple(latest) <= app_shell.version_tuple(running_version):
         return None
     found = {"version": latest, "url": page, "mode": "dmg"}
-    prefix = f"https://github.com/{repo}/releases/download/"
+    prefixes = tuple(f"https://github.com/{r}/releases/download/" for r in repos)
     assets = {a.get("name") or "": a.get("browser_download_url") or "" for a in release.get("assets") or []}
     for name, link in assets.items():
         match = ASSET_RE.match(name)
         signature = assets.get(name + ".sig", "")
         if (match and match.group(1) == latest and int(match.group(2)) <= shell_version
-                and link.startswith(prefix) and signature.startswith(prefix) and latest not in bad):
+                and link.startswith(prefixes) and signature.startswith(prefixes) and latest not in bad):
             found.update(mode="code", zip_url=link, sig_url=signature)
             break
     return found

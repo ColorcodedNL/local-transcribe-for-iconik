@@ -2,10 +2,10 @@
 
 What is inside the app bundle of Local Transcribe for Iconik, and the known vulnerabilities that affect it. This lists what actually ships in the macOS bundle, not everything in `uv.lock` (which also resolves CUDA, Linux and Windows packages that are never installed on a Mac).
 
-- App version: 0.6.2 (shell as in `app/app_shell.py`), macOS 13.0 or later
-- Built from: the tag `v0.6.2`
-- Last updated: 2026-11-16
-- Last vulnerability check: 2026-11-26
+- App version: 0.7.1 (shell as in `app/app_shell.py`), macOS 13.0 or later
+- Built from: the tag `v0.7.1`
+- Last updated: 2026-12-01
+- Last vulnerability check: 2026-12-01
 
 A machine-readable version (CycloneDX 1.6) is attached to every release from 0.4.0 on as `sbom-<version>.cdx.json`, made by `scripts/build_sbom.py`. Scan it with for example `grype sbom:sbom-0.4.0.cdx.json`.
 
@@ -18,7 +18,7 @@ Found something we missed? Open an issue, or for anything sensitive use a privat
 | CPython | 3.12.16 | uv-managed Python, copied by `scripts/build_python.sh` | |
 | OpenSSL | 3.5.9 | linked into CPython | TLS to the Iconik API, Hugging Face and GitHub (updates) |
 | Expat | 2.10.0 | linked into CPython | |
-| FFmpeg (ffmpeg, ffprobe) | 9.0.2 | built from the official tarball by `scripts/build_ffmpeg.sh`, sha256 checked | `--disable-gpl --disable-nonfree --disable-autodetect --disable-network --enable-zlib`. Runs as a separate process per file |
+| FFmpeg (ffmpeg, ffprobe) | 9.0.3 | built from the official tarball by `scripts/build_ffmpeg.sh`, sha256 checked | `--disable-gpl --disable-nonfree --disable-autodetect --disable-network --enable-zlib`. Runs as a separate process per file |
 | zlib | 1.3.2 | bundled in the torchcodec wheel | |
 | zlib-ng (compat) | 1.3.1 | bundled in the Pillow wheel | |
 | WebKit | system | macOS, through pywebview | updated with macOS, not by this app |
@@ -176,6 +176,9 @@ Vulnerabilities in distributed training, CUDA, server use of torch, lightning or
 | 2026-11-26 | OpenSSL advisories of 10 and 17 Nov 2026 (CVE-2026-88822, -88823, -95691, -95692, -35190, -124709, -107493 and others), all Low | OpenSSL 3.5.9 | Low, fix not released yet | QUIC, AES-GCM-SIV, CMS and the TLS 1.3 Suite B flag are not used by CPython's TLS client; the PEM reader only reads the bundled CA list. Fix in 3.5.10, scheduled for 1 Dec 2026; take it with the next CPython build |
 | 2026-11-26 | Python 3.12 | CPython 3.12.16 | Not affected | 3.12.16 is still the newest 3.12 release |
 | 2026-11-26 | FFmpeg 9.0.3 | FFmpeg 9.0.2 | Not released yet | Newest tag is still n9.0.2; CVE-2026-107678 and -107677 stay open. The planned FFmpeg rebuild replaces waiting for 9.0.3 |
+| 2026-12-01 | pip-audit, all 148 packages in `uv.lock` | Python packages | Not affected | No known vulnerabilities |
+| 2026-12-01 | FFmpeg 9.0.3 | FFmpeg 9.0.3 | Fixed in 0.7.1 | CVE-2026-107678 (stack exhaustion in the MOV demuxer) is fixed in 9.0.3. Whether 9.0.3 also fixes CVE-2026-107677 is not confirmed yet |
+| 2026-12-01 | OpenSSL 3.5.10 | OpenSSL 3.5.9 | Low, fix released | 3.5.10 was tagged on 1 Dec 2026. All fixes are Low and do not touch CPython's TLS client (see 2026-11-26). OpenSSL comes with uv's CPython build; taken when that build ships 3.5.10 |
 | 2026-10-23 | Supply chain | Whisper model | Fixed in 0.4.1 | Pinned to revision `49e6aa2` (`MODEL_REVISIONS` in `app/whisper_mlx.py`). Every release checks for a newer revision and ships it after testing |
 
 ## Updating this file

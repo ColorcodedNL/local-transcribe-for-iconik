@@ -327,14 +327,17 @@ def update_view():
 
 def check_update():
     """Kijkt bij de start en daarna elke 6 uur of er op GitHub een nieuwere versie staat."""
-    url = f"https://api.github.com/repos/{transcribe.RELEASES_REPO}/releases/latest"
+    repos = (transcribe.RELEASES_REPO, *transcribe.OLD_RELEASES_REPOS)
     headers = {"Accept": "application/vnd.github+json",
                "User-Agent": f"{transcribe.DISPLAY_NAME}/{transcribe.APP_VERSION}"}
     while True:
         try:
-            response = requests.get(url, headers=headers, timeout=10)
+            for repo in repos:  # de nieuwe naam eerst; bestaat die (nog) niet, dan de oude
+                response = requests.get(f"https://api.github.com/repos/{repo}/releases/latest", headers=headers, timeout=10)
+                if response.status_code != 404:
+                    break
             if response.status_code == 200:
-                found = updater.find_update(response.json(), transcribe.RELEASES_REPO, transcribe.APP_VERSION,
+                found = updater.find_update(response.json(), repos, transcribe.APP_VERSION,
                                             app_shell.SHELL_VERSION, updater.bad_versions())
                 with update_lock:
                     if update.get("state") in ("installing", "ready"):

@@ -175,6 +175,18 @@ check("find: versie op de lijst met mislukte: dmg", (f(rel(), bad={"0.3.0"}) or 
 check("find: release van andere repo", f(rel(html="https://github.com/other/repo/releases/tag/v0.3.0")) is None)
 check("find: tag is geen versie", f(rel(tag="nightly")) is None)
 check("find: geen assets", (f(rel(assets=[])) or {}).get("mode") == "dmg")
+# nieuwe en oude naam van de repo
+NEW = "ColorcodedNL/local-transcribe"; both = (NEW, R)
+g = lambda r: updater.find_update(r, both, "0.2.0", 1, ())
+check("find: release onder de oude naam met beide namen", (g(rel()) or {}).get("mode") == "code")
+N = f"https://github.com/{NEW}/releases/download/v0.3.0/"
+renamed = rel(html=f"https://github.com/{NEW}/releases/tag/v0.3.0", assets=[
+    ("code-0.3.0-shell1.zip", N + "code-0.3.0-shell1.zip"), ("code-0.3.0-shell1.zip.sig", N + "code-0.3.0-shell1.zip.sig")])
+check("find: release onder de nieuwe naam met beide namen", (g(renamed) or {}).get("mode") == "code")
+check("find: release onder de nieuwe naam, alleen de oude bekend", f(renamed) is None)
+check("find: andere repo ook met beide namen geweigerd", g(rel(html="https://github.com/other/repo/releases/tag/v0.3.0")) is None)
+check("find: naam die met de nieuwe naam begint geweigerd",
+      g(rel(html=f"https://github.com/{NEW}-evil/releases/tag/v0.3.0")) is None)
 
 # fetch met maximum
 class H(BaseHTTPRequestHandler):
