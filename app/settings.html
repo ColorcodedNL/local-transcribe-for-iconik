@@ -78,6 +78,7 @@ button.fold span { color: var(--muted); width: 10px; display: inline-block; }
 .ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ico.big { width: 40px; height: 40px; border-radius: 9px; } .ico.big svg { width: 22px; height: 22px; }
 .ico.pr { background: #33305e; color: #c4c0f2; }
+.kind { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
 .ico.logo { background: transparent; overflow: hidden; } .ico.logo img { width: 100%; height: 100%; display: block; }
 .nm { flex: 1; min-width: 0; display: flex; flex-direction: column; font-weight: 550; } .nm small { font-weight: 400; color: var(--muted); font-size: 11px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: #b9bfc7; flex: none; } .dot.on { background: #2e9a48; } .dot.off { background: #c9412b; }
@@ -185,17 +186,17 @@ const TEXT = {
     removeButtons: "De knoppen uit Iconik halen",
     removeButtonsHelp: "Local Transcribe en Refine transcript verdwijnen voor iedereen in deze Iconik-omgeving, ook op andere Macs.",
     addTitle: "Iconik toevoegen", addName: "Naam in deze app", addConfirm: "Voeg toe", ok: "OK",
-    addWhat: "Integratie toevoegen", addWhatHelp: "Kies wat je wilt koppelen.", addIconik: "Iconik…", addPremiere: "Premiere Pro",
-    addPremiereHelp: "Een Premiere-bestand bij elk transcript, voor het Text-paneel van Premiere Pro.",
+    addWhat: "Integratie toevoegen", addWhatHelp: "Kies wat je wilt koppelen.", addIconik: "Iconik…", addPremiere: "Premiere",
+    addPremiereHelp: "Een Premiere-bestand bij elk transcript, voor het Text-paneel van Premiere.",
     prFiles: "Transcripten voor Premiere", prExisting: "Bestaande transcripten",
     prExistingHelp: "Een Premiere-bestand voor elk transcript op deze Mac dat er nog geen heeft. Wat er al staat, blijft staan.",
     prMake: "Maak ze nu", prBusy: n => `Bezig… ${n} gemaakt`,
     prDone: (w, s, k, f) => `${w} gemaakt, ${s} overgeslagen` + (k ? `, ${k} bleven staan` : "") + (f ? `, ${f} mislukt` : "") + ".",
     prIn: "In Premiere", prHand: "Laden met de hand",
     prHandHelp: "Clip in de Source Monitor, Text-paneel › Transcript › … › Import › Import Static Transcript.",
-    prExt: "Extensie voor Premiere Pro", prExtHelp: "Laadt transcripten voor een hele bin in één keer. In ontwikkeling.",
+    prExt: "Extensie voor Premiere", prExtHelp: "Laadt transcripten voor een hele bin in één keer. In ontwikkeling.",
     prIconik: "Werk je met Iconik? Zet *.transcript.json en *.premiere.json bij Ignore Files Patterns van je opslag (Admin › Storages). Anders maakt Iconik er losse assets van.",
-    prRemoveTitle: "Premiere Pro verwijderen?",
+    prRemoveTitle: "Premiere verwijderen?",
     prRemoveHelp: "Er komen geen nieuwe Premiere-bestanden meer bij. Bestanden die er al staan, blijven staan.",
     multiUntested: "Meerdere Iconik-omgevingen zijn nog niet getest met echte, aparte omgevingen.",
     cancel: "Annuleer", removeConfirm: "Verwijder",
@@ -265,17 +266,17 @@ const TEXT = {
     removeButtons: "Remove the buttons from Iconik",
     removeButtonsHelp: "Local Transcribe and Refine transcript disappear for everyone in this Iconik environment, on other Macs too.",
     addTitle: "Add Iconik", addName: "Name in this app", addConfirm: "Add", ok: "OK",
-    addWhat: "Add integration", addWhatHelp: "Choose what to connect.", addIconik: "Iconik…", addPremiere: "Premiere Pro",
-    addPremiereHelp: "A Premiere file with every transcript, for the Text panel of Premiere Pro.",
+    addWhat: "Add integration", addWhatHelp: "Choose what to connect.", addIconik: "Iconik…", addPremiere: "Premiere",
+    addPremiereHelp: "A Premiere file with every transcript, for the Text panel of Premiere.",
     prFiles: "Transcripts for Premiere", prExisting: "Existing transcripts",
     prExistingHelp: "A Premiere file for every transcript on this Mac that has none yet. What is already there stays.",
     prMake: "Make them now", prBusy: n => `Working… ${n} made`,
     prDone: (w, s, k, f) => `${w} made, ${s} skipped` + (k ? `, ${k} left alone` : "") + (f ? `, ${f} failed` : "") + ".",
     prIn: "In Premiere", prHand: "Load by hand",
     prHandHelp: "Clip in the Source Monitor, Text panel › Transcript › … › Import › Import Static Transcript.",
-    prExt: "Extension for Premiere Pro", prExtHelp: "Loads transcripts for a whole bin at once. In development.",
+    prExt: "Extension for Premiere", prExtHelp: "Loads transcripts for a whole bin at once. In development.",
     prIconik: "Working with Iconik? Add *.transcript.json and *.premiere.json to Ignore Files Patterns of your storage (Admin › Storages). Otherwise Iconik turns them into separate assets.",
-    prRemoveTitle: "Remove Premiere Pro?",
+    prRemoveTitle: "Remove Premiere?",
     prRemoveHelp: "No new Premiere files are made. Files that are already there stay.",
     multiUntested: "Several Iconik environments have not been tested with real, separate environments yet.",
     cancel: "Cancel", removeConfirm: "Remove",
@@ -487,7 +488,7 @@ function drawIntegrations() {
 
 function drawPremiere(x) {
   const on = data.values["premiere.enabled"], b = x.backfill || {};
-  let html = `<div class="ihead">${PREMIERE_BIG}<div><div class="iname">Premiere Pro</div><div class="state"><i class="dot ${on ? "on" : ""}"></i>${esc(T.short[on ? "aan" : "uit"])}</div></div></div>`;
+  let html = `<div class="ihead">${PREMIERE_BIG}<div><div class="iname">Premiere</div><div class="state"><i class="dot ${on ? "on" : ""}"></i>${esc(T.short[on ? "aan" : "uit"])}</div></div></div>`;
   const rows = [settingRow(spec("premiere.enabled"))];
   if (on) rows.push(settingRow(spec("premiere.local")), settingRow(spec("premiere.iconik")), settingRow(spec("premiere.english")));
   html += group(T.prFiles, rows);
@@ -552,8 +553,8 @@ function confirmAdd() {
   const sheet = $("sheet");
   sheet.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(T.addWhat)}"><h2>${esc(T.addWhat)}</h2>
     <div class="help" style="margin:8px 0 10px">${esc(T.addWhatHelp)}</div>
-    <div class="grp"><div class="row"><div class="lbl">Iconik</div><div class="ctl"><button class="btn" id="addKindIconik">${esc(T.addIconik)}</button></div></div>
-    <div class="row"><div class="lbl">Premiere Pro<div class="help">${esc(T.addPremiereHelp)}</div></div><div class="ctl"><button class="btn" id="addKindPremiere">${esc(T.addPremiere)}</button></div></div></div>
+    <div class="grp"><div class="row"><div class="kind">${logo(data.extra.icon)}<div class="lbl">Iconik</div></div><div class="ctl"><button class="btn" id="addKindIconik">${esc(T.addIconik)}</button></div></div>
+    <div class="row"><div class="kind">${PREMIERE}<div class="lbl">Premiere<div class="help">${esc(T.addPremiereHelp)}</div></div></div><div class="ctl"><button class="btn" id="addKindPremiere">${esc(T.addPremiere)}</button></div></div></div>
     <div class="err" id="addErr"></div>
     <div class="foot" style="justify-content:flex-end"><button class="btn" id="addCancel">${esc(T.cancel)}</button></div></div>`;
   sheet.hidden = false;

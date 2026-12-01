@@ -829,7 +829,7 @@ with sync_playwright() as p:
         check("Integraties: − verwijdert de koppeling en logt uit",
               not logged_in() and not app_settings.integrations() and app_settings.stored("iconik.client_id") is None)
         page.locator("#addIntegration").click()
-        page.locator("#addKindIconik").click()   # + vraagt eerst wat (Premiere Pro, 1 december)
+        page.locator("#addKindIconik").click()   # + vraagt eerst wat (Premiere, 1 december)
         check("Integraties: + vraagt een naam, de eerste heet Iconik, zonder melding over meer omgevingen",
               page.locator("#addName").input_value() == "Iconik" and page.locator("#addUntested").count() == 0)
         page.locator("#addConfirm").click()
@@ -892,13 +892,13 @@ with sync_playwright() as p:
         check("+ en −: onder de lijst de melding dat meerdere omgevingen nog niet getest zijn",
               "nog niet getest" in page.locator("#untested").inner_text())
         page.locator("#addIntegration").click()
-        page.locator("#addKindIconik").click()   # + vraagt eerst wat (Premiere Pro, 1 december)
+        page.locator("#addKindIconik").click()   # + vraagt eerst wat (Premiere, 1 december)
         check("+: de naam staat klaar als Iconik (3), met de melding", page.locator("#addName").input_value() == "Iconik (3)"
               and page.locator("#addUntested").count() == 1)
         page.locator("#addCancel").click()
         check("+ en Annuleer: niets toegevoegd", len(app_settings.instances("iconik")) == 2)
         page.locator("#addIntegration").click()
-        page.locator("#addKindIconik").click()   # + vraagt eerst wat (Premiere Pro, 1 december)
+        page.locator("#addKindIconik").click()   # + vraagt eerst wat (Premiere, 1 december)
         page.locator("#addName").fill("Klant X")
         page.locator("#addName").press("Enter")
         page.wait_for_function("document.querySelector('.iname') && document.querySelector('.iname').textContent === 'Klant X'", timeout=5000)
@@ -943,34 +943,34 @@ with sync_playwright() as p:
               and page.locator("#untested").count() == 0)
         page.locator("#removeCancel").click()
 
-        # 13b. Premiere Pro (1 december): + vraagt eerst wat; Premiere Pro kan één keer, met een eigen paneel en icoon.
+        # 13b. Premiere (1 december): + vraagt eerst wat; Premiere kan één keer, met een eigen paneel en icoon.
         page.locator("#addIntegration").click()
         page.locator("#addKindPremiere").click()
         page.locator("#f-premiere-enabled").wait_for(timeout=5000)
         pr = app_settings.instances("premiere")
-        check("Premiere Pro: toegevoegd en gekozen, standaard aan, met eigen icoon en de melding over de scanfilter",
+        check("Premiere: toegevoegd en gekozen, standaard aan, met eigen icoon en de melding over de scanfilter",
               len(pr) == 1 and page.locator("#f-premiere-enabled").is_checked() and page.locator("#premiereIconik").count() == 1
               and page.locator(".item .ico.pr").count() == 1 and page.locator("#backfill").count() == 1)
         page.locator("#f-premiere-english").select_option("en-gb")
         page.wait_for_timeout(500)
-        check("Premiere Pro: Engels als Brits bewaard", app_settings.stored("premiere.english", pr[0]) == "en-gb")
+        check("Premiere: Engels als Brits bewaard", app_settings.stored("premiere.english", pr[0]) == "en-gb")
         page.locator("#addIntegration").click()
-        check("+ met Premiere Pro er al: meteen een Iconik", page.locator("#addName").count() == 1)
+        check("+ met Premiere er al: meteen een Iconik", page.locator("#addName").count() == 1)
         page.locator("#addCancel").click()
         page.locator(".item .ico.pr").click()
         page.locator("#f-premiere-enabled").wait_for(timeout=5000)
         page.locator("#removeIntegration").click()
-        check("− bij Premiere Pro: een eigen vraag", page.locator(".sheet h2").inner_text() == "Premiere Pro verwijderen?")
+        check("− bij Premiere: een eigen vraag", page.locator(".sheet h2").inner_text() == "Premiere verwijderen?")
         page.locator("#removeConfirm").click()
         page.wait_for_function("document.querySelectorAll('.item').length === 1", timeout=5000)
-        check("− Premiere Pro: weg, de Iconik blijft", app_settings.instances("premiere") == []
+        check("− Premiere: weg, de Iconik blijft", app_settings.instances("premiere") == []
               and len(app_settings.instances("iconik")) == 1)
 
         # 14. Keuze A (25 november): een tweede koppeling naar een omgeving die al gekoppeld is. Met dezelfde client-ID
         # weigert de app al bij het invullen (vóór het inlogscherm van Iconik). Met een andere client-ID uit dezelfde
         # omgeving weigert de app na het inloggen, haalt de nieuwe (nog ongebruikte) koppeling weg en zegt waarom.
         page.locator("#addIntegration").click()
-        page.locator("#addKindIconik").click()   # + vraagt eerst wat (Premiere Pro, 1 december)
+        page.locator("#addKindIconik").click()   # + vraagt eerst wat (Premiere, 1 december)
         page.locator("#addConfirm").click()
         page.wait_for_function("document.querySelectorAll('.item').length === 2", timeout=5000)
         new = app_settings.instances("iconik")[-1]

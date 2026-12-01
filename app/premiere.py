@@ -1,5 +1,6 @@
-"""Premiere Pro als koppeling (stap 2 van het Premiere-plan). Bij elk klaar of in Refine opgeslagen transcript komt
-er een bestand in het transcriptformaat van Premiere Pro bij: naast het transcript voor lokale bestanden, naast de
+"""Premiere als koppeling (stap 2 van het Premiere-plan). Adobe noemt het programma sinds versie 26.0 (januari 2026)
+Premiere, niet meer Premiere Pro; de app volgt die naam. Bij elk klaar of in Refine opgeslagen transcript komt
+er een bestand in het transcriptformaat van Premiere bij: naast het transcript voor lokale bestanden, naast de
 media op de opslag voor Iconik-assets. In Premiere: clip in de Source Monitor, Text-paneel › Transcript › … ›
 Import › Import Static Transcript. Het formaat is van Adobe (augustus 2025, schema
 https://schemas.adobe.com/transcript/v1.0.0); de probe van 1 december bewees dat Premiere het zo inleest.
@@ -18,7 +19,7 @@ import settings
 import subtitles
 
 NAME = "premiere"
-TITLE = ("Premiere Pro", "Premiere Pro")
+TITLE = ("Premiere", "Premiere")
 CAPABILITIES = ("export",)
 SUFFIX = ".premiere.json"
 

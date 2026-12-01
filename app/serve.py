@@ -120,10 +120,10 @@ def iconik_rows():
 
 
 def integration_rows():
-    """Alle koppelingen voor de lijst in Instellingen: de Iconiks, dan Premiere Pro (aan of uit, met een eigen icoon)."""
+    """Alle koppelingen voor de lijst in Instellingen: de Iconiks, dan Premiere (aan of uit, met een eigen icoon)."""
     rows = iconik_rows()
     for instance in premieres():
-        rows.append({"id": instance, "type": "premiere", "name": "Premiere Pro", "icon": None,
+        rows.append({"id": instance, "type": "premiere", "name": "Premiere", "icon": None,
                      "account": "aan" if setting.get("premiere.enabled", instance) else "uit"})
     return rows
 
@@ -1324,15 +1324,16 @@ backfill = {"running": False, "written": 0, "kept": 0, "skipped": 0, "failed": 0
 
 
 def _premiere_extra(instance=None):
-    return {"kind": "premiere", "instances": integration_rows(), "instance": instance, "name": "Premiere Pro",
-            "has_iconik": bool(iconiks()), "backfill": dict(backfill)}
+    return {"kind": "premiere", "instances": integration_rows(), "instance": instance, "name": "Premiere",
+            "has_iconik": bool(iconiks()), "backfill": dict(backfill),
+            "icon": integration_icon(first_iconik()) if iconiks() else None}
 
 
 def premiere_backfill():
-    """Maak ze nu (Instellingen › Integraties › Premiere Pro): een Premiere-bestand voor elk transcript op deze Mac
+    """Maak ze nu (Instellingen › Integraties › Premiere): een Premiere-bestand voor elk transcript op deze Mac
     dat er nog geen heeft. In een eigen draad: op de opslag kan dat lang duren. Wat er al staat, blijft zoals het is."""
     if not premieres():
-        return {"ok": False, "error": transcribe.L("Er is geen Premiere Pro-integratie.", "There is no Premiere Pro integration.")}
+        return {"ok": False, "error": transcribe.L("Er is geen Premiere-integratie.", "There is no Premiere integration.")}
     if backfill["running"]:
         return {"ok": True, "running": True}
     backfill.update(running=True, written=0, kept=0, skipped=0, failed=0, done=False)
@@ -1430,7 +1431,7 @@ def premieres():
 
 
 def add_integration(name="", kind="iconik"):
-    """Een koppeling toevoegen (de knop + bij Integraties): een Iconik, met de naam uit het venster, of Premiere Pro.
+    """Een koppeling toevoegen (de knop + bij Integraties): een Iconik, met de naam uit het venster, of Premiere.
     Een naam gelijk aan de automatische wordt niet bewaard, zodat de nummering vanzelf klopt als er later een weggaat."""
     kind = kind or "iconik"
     if kind not in ADDABLE:
@@ -1528,7 +1529,7 @@ def remove_integration(instance_id, forget=False, buttons=False):
     if instance_id not in known:
         return {"ok": False, "error": transcribe.L("Deze integratie bestaat niet (meer).", "This integration does not exist (any more).")}
     if known[instance_id] != "iconik":
-        # Premiere Pro heeft geen inlog, wachtrij of knoppen: alleen de instellingen gaan weg. Wat er al naast de
+        # Premiere heeft geen inlog, wachtrij of knoppen: alleen de instellingen gaan weg. Wat er al naast de
         # media staat, blijft staan.
         setting.remove_integration(instance_id)
         print(f"[{datetime.now():%H:%M:%S}] integratie verwijderd: {instance_id}")
@@ -1565,7 +1566,7 @@ def remove_integration(instance_id, forget=False, buttons=False):
 def settings_data(group, instance=None):
     if group in ("iconik", "premiere"):
         # De tab Integraties: het gekozen exemplaar bepaalt de soort. Zonder keuze de eerste Iconik, en zonder
-        # Iconik de Premiere Pro-integratie als die er is.
+        # Iconik de Premiere-integratie als die er is.
         if instance in premieres() or (instance not in iconiks() and not iconiks() and premieres()):
             instance = instance if instance in premieres() else premieres()[0]
             return {"settings": setting.describe("premiere", advanced=True), "values": setting.values("premiere", instance),
@@ -2323,7 +2324,7 @@ def _refine_discard(h, r, item):
 @refine_route("/refine/save", methods=("POST",), limit=65536)
 def _refine_save(h, r, item):
     result = refine.save_to_iconik(item, transcribe.APP_VERSION)
-    export_transcript(item)   # Premiere Pro krijgt de correctie
+    export_transcript(item)   # Premiere krijgt de correctie
     return h.reply_json(result)
 
 
@@ -2863,7 +2864,7 @@ def worker():
 
 
 def export_base(item, doc):
-    """Waar bestanden van een export-koppeling (Premiere Pro) komen, als pad zonder achtervoegsel. Lokaal: bij het
+    """Waar bestanden van een export-koppeling (Premiere) komen, als pad zonder achtervoegsel. Lokaal: bij het
     transcript, met dezelfde basisnaam (ook clip.mxf, ook een andere plek uit stap 6d). Iconik: naast de media op de
     opslag. None als de media van een Iconik-asset niet bereikbaar is."""
     if items.source(item) == local_files.NAME:
