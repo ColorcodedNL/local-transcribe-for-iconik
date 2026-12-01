@@ -77,6 +77,7 @@ button.fold span { color: var(--muted); width: 10px; display: inline-block; }
 .ico { width: 28px; height: 28px; border-radius: 7px; background: var(--text); color: var(--window); display: flex; align-items: center; justify-content: center; flex: none; }
 .ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ico.big { width: 40px; height: 40px; border-radius: 9px; } .ico.big svg { width: 22px; height: 22px; }
+.ico.pr { background: #33305e; color: #c4c0f2; }
 .ico.logo { background: transparent; overflow: hidden; } .ico.logo img { width: 100%; height: 100%; display: block; }
 .nm { flex: 1; min-width: 0; display: flex; flex-direction: column; font-weight: 550; } .nm small { font-weight: 400; color: var(--muted); font-size: 11px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: #b9bfc7; flex: none; } .dot.on { background: #2e9a48; } .dot.off { background: #c9412b; }
@@ -122,7 +123,7 @@ const TEXT = {
   nl: {
     general: "Algemeen", transcription: "Transcriptie", files: "Bestanden", integrations: "Integraties",
     soon: "Volgt in een volgende stap.",
-    choices: {"general.app_language": {auto: "Volg macOS", nl: "Nederlands", en: "English"}, "iconik.iconik_language": {"": "Volg de app", nl: "Nederlands", en: "English"},
+    choices: {"premiere.english": {"en-us": "Amerikaans (en-us)", "en-gb": "Brits (en-gb)"}, "general.app_language": {auto: "Volg macOS", nl: "Nederlands", en: "English"}, "iconik.iconik_language": {"": "Volg de app", nl: "Nederlands", en: "English"},
               "files.transcript_place": {next: "Naast de media", folder: "In één map…"},
               "files.subtitle_formats": {srt: ".srt", vtt: ".vtt", both: ".srt en .vtt"},
               "files.subtitle_rules": {streaming: "Online en streaming", broadcast: "Televisie, teletekst"},
@@ -154,7 +155,7 @@ const TEXT = {
     colName: "Asset of bestand", colSource: "Bron", colDate: "Gecorrigeerd", colSize: "Grootte",
     selected: n => `${n} geselecteerd`, removeSelected: "Verwijder geselecteerde", done: "Klaar", noneLeft: "Geen originelen meer.",
     failed: "Bewaren lukte niet.",
-    account: "Account", short: {gebruiker: "Ingelogd", token: "Persoonlijk token", uitgelogd: "Niet ingelogd", geen: "Nog niet verbonden"},
+    account: "Account", short: {gebruiker: "Ingelogd", token: "Persoonlijk token", uitgelogd: "Niet ingelogd", geen: "Nog niet verbonden", aan: "Aan", uit: "Uit"},
     accAs: u => u ? `Ingelogd als ${u}` : "Ingelogd bij Iconik", accToken: "Verbonden met een persoonlijk token uit ~/.iconik-env",
     accOut: "Niet ingelogd.", accNone: "Nog niet verbonden met Iconik.", accNeedId: "Vul eerst de client-ID in van de applicatie die je Iconik-beheerder heeft aangemaakt.",
     iconikLogin: "Log in bij Iconik", logout: "Log uit", loginFailed: "Inloggen lukte niet. Probeer het opnieuw.",
@@ -184,13 +185,25 @@ const TEXT = {
     removeButtons: "De knoppen uit Iconik halen",
     removeButtonsHelp: "Local Transcribe en Refine transcript verdwijnen voor iedereen in deze Iconik-omgeving, ook op andere Macs.",
     addTitle: "Iconik toevoegen", addName: "Naam in deze app", addConfirm: "Voeg toe", ok: "OK",
+    addWhat: "Integratie toevoegen", addWhatHelp: "Kies wat je wilt koppelen.", addIconik: "Iconik…", addPremiere: "Premiere Pro",
+    addPremiereHelp: "Een Premiere-bestand bij elk transcript, voor het Text-paneel van Premiere Pro.",
+    prFiles: "Transcripten voor Premiere", prExisting: "Bestaande transcripten",
+    prExistingHelp: "Een Premiere-bestand voor elk transcript op deze Mac dat er nog geen heeft. Wat er al staat, blijft staan.",
+    prMake: "Maak ze nu", prBusy: n => `Bezig… ${n} gemaakt`,
+    prDone: (w, s, k, f) => `${w} gemaakt, ${s} overgeslagen` + (k ? `, ${k} bleven staan` : "") + (f ? `, ${f} mislukt` : "") + ".",
+    prIn: "In Premiere", prHand: "Laden met de hand",
+    prHandHelp: "Clip in de Source Monitor, Text-paneel › Transcript › … › Import › Import Static Transcript.",
+    prExt: "Extensie voor Premiere Pro", prExtHelp: "Laadt transcripten voor een hele bin in één keer. In ontwikkeling.",
+    prIconik: "Werk je met Iconik? Zet *.transcript.json en *.premiere.json bij Ignore Files Patterns van je opslag (Admin › Storages). Anders maakt Iconik er losse assets van.",
+    prRemoveTitle: "Premiere Pro verwijderen?",
+    prRemoveHelp: "Er komen geen nieuwe Premiere-bestanden meer bij. Bestanden die er al staan, blijven staan.",
     multiUntested: "Meerdere Iconik-omgevingen zijn nog niet getest met echte, aparte omgevingen.",
     cancel: "Annuleer", removeConfirm: "Verwijder",
   },
   en: {
     general: "General", transcription: "Transcription", files: "Files", integrations: "Integrations",
     soon: "Follows in a next step.",
-    choices: {"general.app_language": {auto: "Follow macOS", nl: "Nederlands", en: "English"}, "iconik.iconik_language": {"": "Follow the app", nl: "Nederlands", en: "English"},
+    choices: {"premiere.english": {"en-us": "American (en-us)", "en-gb": "British (en-gb)"}, "general.app_language": {auto: "Follow macOS", nl: "Nederlands", en: "English"}, "iconik.iconik_language": {"": "Follow the app", nl: "Nederlands", en: "English"},
               "files.transcript_place": {next: "Next to the media", folder: "In one folder…"},
               "files.subtitle_formats": {srt: ".srt", vtt: ".vtt", both: ".srt and .vtt"},
               "files.subtitle_rules": {streaming: "Online and streaming", broadcast: "Television, teletext"},
@@ -222,7 +235,7 @@ const TEXT = {
     colName: "Asset or file", colSource: "Source", colDate: "Corrected", colSize: "Size",
     selected: n => `${n} selected`, removeSelected: "Remove selected", done: "Done", noneLeft: "No originals left.",
     failed: "Saving failed.",
-    account: "Account", short: {gebruiker: "Logged in", token: "Personal token", uitgelogd: "Not logged in", geen: "Not connected yet"},
+    account: "Account", short: {gebruiker: "Logged in", token: "Personal token", uitgelogd: "Not logged in", geen: "Not connected yet", aan: "On", uit: "Off"},
     accAs: u => u ? `Logged in as ${u}` : "Logged in to Iconik", accToken: "Connected with a personal token from ~/.iconik-env",
     accOut: "Not logged in.", accNone: "Not connected to Iconik yet.", accNeedId: "First fill in the client ID of the application your Iconik admin created.",
     iconikLogin: "Log in to Iconik", logout: "Log out", loginFailed: "Logging in did not work. Try again.",
@@ -252,6 +265,18 @@ const TEXT = {
     removeButtons: "Remove the buttons from Iconik",
     removeButtonsHelp: "Local Transcribe and Refine transcript disappear for everyone in this Iconik environment, on other Macs too.",
     addTitle: "Add Iconik", addName: "Name in this app", addConfirm: "Add", ok: "OK",
+    addWhat: "Add integration", addWhatHelp: "Choose what to connect.", addIconik: "Iconik…", addPremiere: "Premiere Pro",
+    addPremiereHelp: "A Premiere file with every transcript, for the Text panel of Premiere Pro.",
+    prFiles: "Transcripts for Premiere", prExisting: "Existing transcripts",
+    prExistingHelp: "A Premiere file for every transcript on this Mac that has none yet. What is already there stays.",
+    prMake: "Make them now", prBusy: n => `Working… ${n} made`,
+    prDone: (w, s, k, f) => `${w} made, ${s} skipped` + (k ? `, ${k} left alone` : "") + (f ? `, ${f} failed` : "") + ".",
+    prIn: "In Premiere", prHand: "Load by hand",
+    prHandHelp: "Clip in the Source Monitor, Text panel › Transcript › … › Import › Import Static Transcript.",
+    prExt: "Extension for Premiere Pro", prExtHelp: "Loads transcripts for a whole bin at once. In development.",
+    prIconik: "Working with Iconik? Add *.transcript.json and *.premiere.json to Ignore Files Patterns of your storage (Admin › Storages). Otherwise Iconik turns them into separate assets.",
+    prRemoveTitle: "Remove Premiere Pro?",
+    prRemoveHelp: "No new Premiere files are made. Files that are already there stay.",
     multiUntested: "Several Iconik environments have not been tested with real, separate environments yet.",
     cancel: "Cancel", removeConfirm: "Remove",
   },
@@ -270,6 +295,8 @@ let current = "general", data = {}, errors = {}, ui = {adjust: false, advanced: 
 // Alles op de tab Integraties hoort bij de gekozen Iconik: ?instance= bij elk verzoek.
 const inst = (sep = "&") => ui.instance ? `${sep}instance=${encodeURIComponent(ui.instance)}` : "";
 const GROUP = {general: "general", transcription: "transcription", files: "files", integrations: "iconik"};   // tab -> groep in het schema
+const PREMIERE = '<span class="ico pr"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16M4 9h11M4 14h7v5H4zM13 14h7v5h-7z"/></svg></span>';
+const PREMIERE_BIG = PREMIERE.replace('class="ico pr"', 'class="ico pr big"');
 const PLUG = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0V7zM12 16v5"/></svg>';
 
 const $ = id => document.getElementById(id);
@@ -397,17 +424,18 @@ const logo = (icon, big) => icon
 function drawIntegrations() {
   const x = data.extra, v = data.values, w = x.worker;
   const has = x.instances.some(i => i.type === "iconik") || x.account !== "geen";
-  const DOT = {gebruiker: "on", token: "on", uitgelogd: "off", geen: ""}, dot = DOT[x.account];
-  const item = i => `<button class="item" data-instance="${esc(i.id)}" aria-current="${i.id === x.instance}">${logo(i.icon)}`
+  const DOT = {gebruiker: "on", token: "on", uitgelogd: "off", geen: "", aan: "on", uit: ""}, dot = DOT[x.account];
+  const item = i => `<button class="item" data-instance="${esc(i.id)}" aria-current="${i.id === x.instance}">${i.type === "premiere" ? PREMIERE : logo(i.icon)}`
     + `<span class="nm">${esc(i.name)}<small>${esc(T.short[i.account])}</small></span><i class="dot ${DOT[i.account]}"></i></button>`;
-  const rows = x.instances.filter(i => i.type === "iconik");
+  const rows = x.instances;
   const list = `<div class="ilist"><div class="items">` +
     (rows.length ? rows.map(item).join("")
      : has || ui.adding ? `<button class="item" aria-current="true">${logo(x.icon)}<span class="nm">Iconik<small>${esc(T.short[x.account])}</small></span><i class="dot ${dot}"></i></button>`
      : `<p class="state" style="padding:8px">${esc(T.noIntegrations)}</p>`) +
     `</div><div class="pm"><button class="btn" id="addIntegration" aria-label="${esc(T.add)}">+</button>` +
-    `<button class="btn" id="removeIntegration" aria-label="${esc(T.remove)}" ${x.instances.some(i => i.type === "iconik") ? "" : "disabled"}>−</button></div>` +
-    (rows.length > 1 ? `<p class="untested" id="untested">${esc(T.multiUntested)}</p>` : "") + `</div>`;
+    `<button class="btn" id="removeIntegration" aria-label="${esc(T.remove)}" ${x.instances.length ? "" : "disabled"}>−</button></div>` +
+    (rows.filter(i => i.type === "iconik").length > 1 ? `<p class="untested" id="untested">${esc(T.multiUntested)}</p>` : "") + `</div>`;
+  if (x.kind === "premiere") return `<div class="split">${list}<div class="detail">${drawPremiere(x)}</div></div>`;
   if (!has && !ui.adding) return `<div class="split">${list}<div class="detail"><p class="empty">${esc(T.addHint)}</p></div></div>`;
 
   const status = {gebruiker: T.accAs(x.user), token: T.accToken, uitgelogd: T.accOut, geen: T.accNone}[x.account];
@@ -457,10 +485,41 @@ function drawIntegrations() {
   return `<div class="split">${list}<div class="detail">${html}</div></div>`;
 }
 
+function drawPremiere(x) {
+  const on = data.values["premiere.enabled"], b = x.backfill || {};
+  let html = `<div class="ihead">${PREMIERE_BIG}<div><div class="iname">Premiere Pro</div><div class="state"><i class="dot ${on ? "on" : ""}"></i>${esc(T.short[on ? "aan" : "uit"])}</div></div></div>`;
+  const rows = [settingRow(spec("premiere.enabled"))];
+  if (on) rows.push(settingRow(spec("premiere.local")), settingRow(spec("premiere.iconik")), settingRow(spec("premiere.english")));
+  html += group(T.prFiles, rows);
+  const state = b.running ? T.prBusy(b.written || 0) : b.done ? T.prDone(b.written || 0, b.skipped || 0, b.kept || 0, b.failed || 0) : "";
+  html += group(T.prExisting, [row(esc(T.prExistingHelp) + (state ? `<div class="state" id="backfillState">${esc(state)}</div>` : ""), "",
+                                   `<button class="btn" id="backfill" ${b.running ? "disabled" : ""}>${esc(T.prMake)}</button>`)]);
+  html += group(T.prIn, [row(esc(T.prHand), esc(T.prHandHelp), ""), row(esc(T.prExt), esc(T.prExtHelp), "")]);
+  if (x.has_iconik) html += `<div class="note" id="premiereIconik">${esc(T.prIconik)}</div>`;
+  if (b.running) setTimeout(() => { if (current === "integrations") load(current); }, 2000);   // de teller bijwerken
+  return html;
+}
+
 function confirmRemove() {
   const item = data.extra.instances.find(i => i.id === ui.instance) || data.extra.instances.find(i => i.type === "iconik");
   if (!item) return;
   const sheet = $("sheet");
+  if (item.type === "premiere") {
+    sheet.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(T.prRemoveTitle)}"><h2>${esc(T.prRemoveTitle)}</h2>
+      <div class="help">${esc(T.prRemoveHelp)}</div><div class="err" id="removeErr"></div>
+      <div class="foot" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="removeCancel">${esc(T.cancel)}</button>
+      <button class="btn danger" id="removeConfirm">${esc(T.removeConfirm)}</button></div></div>`;
+    sheet.hidden = false;
+    $("removeCancel").focus();
+    $("removeCancel").onclick = closeSheet;
+    $("removeConfirm").onclick = async () => {
+      const r = await fetch("/integrations/remove?id=" + encodeURIComponent(item.id), {method: "POST", headers: HDR}).then(r => r.json()).catch(() => ({ok: false}));
+      if (!r.ok) { $("removeErr").textContent = r.error || T.failed; return; }
+      ui.instance = "";
+      closeSheet();
+    };
+    return;
+  }
   const buttons = data.extra.buttons_removable && item.id === data.extra.instance;
   sheet.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(T.removeTitle(item.name))}"><h2>${esc(T.removeTitle(item.name))}</h2>
     <div class="help">${esc(T.removeHelp)}</div>
@@ -489,6 +548,27 @@ function confirmRemove() {
 // +: een Iconik toevoegen, met een naam (een volgende heet standaard Iconik (2)) en, vanaf de tweede, de melding dat
 // meerdere omgevingen nog niet echt getest zijn (besloten 25 november).
 function confirmAdd() {
+  if (data.extra.instances.some(i => i.type === "premiere")) return addIconik();
+  const sheet = $("sheet");
+  sheet.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(T.addWhat)}"><h2>${esc(T.addWhat)}</h2>
+    <div class="help" style="margin:8px 0 10px">${esc(T.addWhatHelp)}</div>
+    <div class="grp"><div class="row"><div class="lbl">Iconik</div><div class="ctl"><button class="btn" id="addKindIconik">${esc(T.addIconik)}</button></div></div>
+    <div class="row"><div class="lbl">Premiere Pro<div class="help">${esc(T.addPremiereHelp)}</div></div><div class="ctl"><button class="btn" id="addKindPremiere">${esc(T.addPremiere)}</button></div></div></div>
+    <div class="err" id="addErr"></div>
+    <div class="foot" style="justify-content:flex-end"><button class="btn" id="addCancel">${esc(T.cancel)}</button></div></div>`;
+  sheet.hidden = false;
+  $("addKindIconik").focus();
+  $("addCancel").onclick = closeSheet;
+  $("addKindIconik").onclick = addIconik;
+  $("addKindPremiere").onclick = async () => {
+    const r = await fetch("/integrations/add?kind=premiere", {method: "POST", headers: HDR}).then(r => r.json()).catch(() => ({ok: false}));
+    if (!r.ok) { $("addErr").textContent = r.error || T.failed; return; }
+    ui.instance = r.id; ui.adding = false; errors = {};
+    closeSheet();
+  };
+}
+
+function addIconik() {
   const count = data.extra.instances.filter(i => i.type === "iconik").length;
   const sheet = $("sheet");
   sheet.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(T.addTitle)}"><h2>${esc(T.addTitle)}</h2>
@@ -533,7 +613,7 @@ async function load(tab) {
 
 // --- bewaren: meteen, tekstvelden bij Enter of het verlaten van het veld ---
 async function save(key, value) {
-  const result = await post("/settings" + (key.startsWith("iconik.") ? inst("?") : ""), {[key]: value}).catch(() => ({ok: false, errors: {[key]: T.failed}}));
+  const result = await post("/settings" + (key.startsWith("iconik.") || key.startsWith("premiere.") ? inst("?") : ""), {[key]: value}).catch(() => ({ok: false, errors: {[key]: T.failed}}));
   if (result.ok) {
     delete errors[key];
     if (key === "general.app_language") { location.reload(); return; }   // de pagina komt terug in de nieuwe taal
@@ -589,6 +669,7 @@ document.addEventListener("click", async e => {
     if (pick !== ui.instance) { ui.instance = pick; ui.fieldsMsg = ""; errors = {}; ui.loginFailed = false; ui.double = null; load(current); }
   }
   else if (id === "addIntegration") confirmAdd();
+  else if (id === "backfill") { e.target.closest("button").disabled = true; await fetch("/premiere/backfill", {method: "POST", headers: HDR}); load(current); }
   else if (id === "removeIntegration") confirmRemove();
   else if (id === "toLimits") show("transcription");
   else if (id === "chooseTranscriptFolder") { await fetch("/files/folder", {method: "POST", headers: HDR}); load(current); }

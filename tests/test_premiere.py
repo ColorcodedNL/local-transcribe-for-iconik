@@ -186,6 +186,43 @@ results = serve.export_transcript(iconik_item)
 check("Iconik: naast de media op de opslag", [r["state"] for r in results] == ["written"]
       and (storage.parent / "Camera A.premiere.json").is_file())
 check("zonder transcript op deze Mac: niets", serve.export_transcript("local:bestaatniet") == [])
+# --- het venster: Instellingen › Integraties ---
+rows = serve.integration_rows()
+check("de lijst toont Premiere Pro met de status", rows == [{"id": instance, "type": "premiere", "name": "Premiere Pro",
+                                                            "icon": None, "account": "aan"}])
+shown = serve.settings_data("iconik")
+check("zonder Iconik opent de tab op Premiere Pro", shown["extra"]["kind"] == "premiere" and shown["extra"]["instance"] == instance
+      and {s["key"] for s in shown["settings"]} == {"premiere.enabled", "premiere.local", "premiere.iconik", "premiere.english"})
+check("zonder Iconik: geen melding over de scanfilter", shown["extra"]["has_iconik"] is False)
+saved = serve.apply_settings({"premiere.english": "en-gb"}, instance)
+check("bewaren via het venster", saved["ok"] and settings.get("premiere.english", instance) == "en-gb")
+saved = serve.apply_settings({"premiere.local": False})
+check("bewaren zonder exemplaar: de enige Premiere Pro", saved["ok"] and settings.get("premiere.local", instance) is False)
+serve.apply_settings({"premiere.local": True, "premiere.english": "en-us"}, instance)
+check("ongeldige waarde geweigerd", serve.apply_settings({"premiere.english": "fr-fr"}, instance)["ok"] is False)
+settings.put("premiere.enabled", False, instance)
+check("uit: de lijst zegt uit", serve.integration_rows()[0]["account"] == "uit")
+settings.put("premiere.enabled", True, instance)
+
+(media.parent / "interview.premiere.json").unlink()
+started = serve.premiere_backfill()
+for _ in range(100):
+    if not serve.backfill["running"]:
+        break
+    import time
+    time.sleep(0.05)
+check("Maak ze nu: wat ontbreekt komt erbij", started["ok"] and (media.parent / "interview.premiere.json").is_file()
+      and serve.backfill["written"] == 1 and serve.backfill["done"])
+check("Maak ze nu: wat er al staat wordt overgeslagen", serve.backfill["skipped"] >= 1)
+
+check("het venster kiest Premiere Pro bij het gekozen exemplaar",
+      'key.startsWith("premiere.")' in Path("app/settings.html").read_text())
+check("geen logo van Adobe: een eigen icoon", "PREMIERE = '<span class=\"ico pr\">" in Path("app/settings.html").read_text())
+removed = serve.remove_integration(instance)
+check("− Premiere Pro: weg, zonder iets van Iconik te doen", removed == {"ok": True, "note": ""} and serve.premieres() == [])
+check("na verwijderen: wat er al stond blijft staan", (media.parent / "interview.premiere.json").is_file())
+check("na verwijderen: geen export meer", serve.export_transcript(item) == [])
+check("Maak ze nu zonder Premiere Pro: geweigerd", serve.premiere_backfill()["ok"] is False)
 check("premiere.py gaat mee in een code-update", '"premiere.py"' in Path("tools/make_manifest.py").read_text())
 
 print("ALLES OK" if not fails else f"{fails} FOUT(EN)")

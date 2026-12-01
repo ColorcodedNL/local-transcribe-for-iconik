@@ -119,6 +119,15 @@ def iconik_rows():
     return rows
 
 
+def integration_rows():
+    """Alle koppelingen voor de lijst in Instellingen: de Iconiks, dan Premiere Pro (aan of uit, met een eigen icoon)."""
+    rows = iconik_rows()
+    for instance in premieres():
+        rows.append({"id": instance, "type": "premiere", "name": "Premiere Pro", "icon": None,
+                     "account": "aan" if setting.get("premiere.enabled", instance) else "uit"})
+    return rows
+
+
 def iconik_strip(instance):
     """Wat de statusstrook van het opdrachtenvenster per Iconik toont."""
     state = remote.state_of(instance)
@@ -1220,8 +1229,11 @@ def own_instance(keys, instance):
     Instellingen van de app zelf hebben er geen nodig."""
     if not any(setting.SCHEMA[k].group in setting.INTEGRATIONS for k in keys if k in setting.SCHEMA):
         return None
-    if instance and instance in iconiks():
+    if instance and (instance in iconiks() or instance in premieres()):
         return instance
+    if any(setting.SCHEMA[k].group == "premiere" for k in keys if k in setting.SCHEMA):
+        found = premieres()
+        return found[0] if found else None
     return items.iconik_source()
 
 
@@ -1297,7 +1309,8 @@ def _iconik_extra(instance=None):
     worker = dict(remote.state_of(instance), enabled=worker_enabled(instance), machine=remote.machine_name(instance),
                   machine_alias=remote.alias_of(instance), computer=remote.computer_name(), awake=awake["on"])
     same = items.same_environment(instance) if instance else None
-    return {"instances": iconik_rows(), "instance": instance, "name": iconik_name(instance) if instance else "Iconik",
+    return {"kind": "iconik", "instances": integration_rows(), "instance": instance,
+            "name": iconik_name(instance) if instance else "Iconik",
             "auto_name": iconik_name(instance, own=False) if instance else "Iconik",
             "same_as": same, "same_as_name": iconik_name(same) if same else "",
             "buttons_removable": buttons_removable(instance) and account in ("gebruiker", "token"),
@@ -1305,6 +1318,46 @@ def _iconik_extra(instance=None):
             "has_client_id": bool(client_id), "actions": bits(instance)["actions"].get("state", "onbekend"),
             "mounts": mount_list(setting.get("iconik.mounts", instance), instance) if instance else [],
             "worker": worker, "icon": integration_icon(instance)}
+
+
+backfill = {"running": False, "written": 0, "kept": 0, "skipped": 0, "failed": 0, "done": False}
+
+
+def _premiere_extra(instance=None):
+    return {"kind": "premiere", "instances": integration_rows(), "instance": instance, "name": "Premiere Pro",
+            "has_iconik": bool(iconiks()), "backfill": dict(backfill)}
+
+
+def premiere_backfill():
+    """Maak ze nu (Instellingen › Integraties › Premiere Pro): een Premiere-bestand voor elk transcript op deze Mac
+    dat er nog geen heeft. In een eigen draad: op de opslag kan dat lang duren. Wat er al staat, blijft zoals het is."""
+    if not premieres():
+        return {"ok": False, "error": transcribe.L("Er is geen Premiere Pro-integratie.", "There is no Premiere Pro integration.")}
+    if backfill["running"]:
+        return {"ok": True, "running": True}
+    backfill.update(running=True, written=0, kept=0, skipped=0, failed=0, done=False)
+
+    def run():
+        try:
+            for item, path in items.files(transcribe.TRANSCRIPTS_DIR, ".json"):
+                try:
+                    place = export_base(item, json.loads(path.read_text()))
+                    exists = place is not None and Path(str(place) + ".premiere.json").exists()
+                except (OSError, ValueError, Problem):
+                    place, exists = None, False
+                if place is None or exists:
+                    backfill["skipped"] += 1   # media niet bereikbaar, of er staat er al een
+                    continue
+                for result in export_transcript(item):
+                    key = {"written": "written", "kept": "kept", "failed": "failed"}.get(result.get("state"), "skipped")
+                    backfill[key] += 1
+        finally:
+            backfill.update(running=False, done=True)
+            print(f"[{datetime.now():%H:%M:%S}] Premiere-bestanden gemaakt: {backfill['written']}, "
+                  f"overgeslagen {backfill['skipped']}, bleven staan {backfill['kept']}, mislukt {backfill['failed']}")
+
+    threading.Thread(target=run, daemon=True).start()
+    return {"ok": True, "running": True}
 
 
 def _files_extra():
@@ -1365,7 +1418,7 @@ def forget_place(scope):
 
 
 SETTINGS_DATA = {"general": _general_extra, "transcription": _transcription_extra, "files": _files_extra,
-                 "iconik": _iconik_extra}
+                 "iconik": _iconik_extra, "premiere": _premiere_extra}
 
 
 ADDABLE = ("iconik", "premiere")   # wat + bij Integraties kan toevoegen
@@ -1471,9 +1524,15 @@ def remove_integration(instance_id, forget=False, buttons=False):
     deze Mac van die Iconik bewaart (kopieën, golfvormen, Refine, de regels in de lijst); met `buttons` eerst de
     knoppen uit Iconik (voor iedereen in die omgeving). Lukt dat laatste niet, dan gaat de rest door, met een
     melding (besloten 19 november: na een afgelopen abonnement is Iconik vaak niet meer bereikbaar)."""
-    known = {item["id"] for item in setting.integrations()}
+    known = {item["id"]: item["type"] for item in setting.integrations()}
     if instance_id not in known:
         return {"ok": False, "error": transcribe.L("Deze integratie bestaat niet (meer).", "This integration does not exist (any more).")}
+    if known[instance_id] != "iconik":
+        # Premiere Pro heeft geen inlog, wachtrij of knoppen: alleen de instellingen gaan weg. Wat er al naast de
+        # media staat, blijft staan.
+        setting.remove_integration(instance_id)
+        print(f"[{datetime.now():%H:%M:%S}] integratie verwijderd: {instance_id}")
+        return {"ok": True, "note": ""}
     if busy():
         return {"ok": False, "error": transcribe.L("Wacht tot de lopende opdracht klaar is.", "Wait until the running job has finished.")}
     note = ""
@@ -1504,7 +1563,14 @@ def remove_integration(instance_id, forget=False, buttons=False):
 
 
 def settings_data(group, instance=None):
-    if group in setting.INTEGRATIONS:
+    if group in ("iconik", "premiere"):
+        # De tab Integraties: het gekozen exemplaar bepaalt de soort. Zonder keuze de eerste Iconik, en zonder
+        # Iconik de Premiere Pro-integratie als die er is.
+        if instance in premieres() or (instance not in iconiks() and not iconiks() and premieres()):
+            instance = instance if instance in premieres() else premieres()[0]
+            return {"settings": setting.describe("premiere", advanced=True), "values": setting.values("premiere", instance),
+                    "custom": setting.custom("premiere", instance), "extra": _premiere_extra(instance)}
+        group = "iconik"
         instance = instance if instance in iconiks() else first_iconik()
         return {"settings": setting.describe(group, advanced=True), "values": setting.values(group, instance),
                 "custom": setting.custom(group, instance), "extra": SETTINGS_DATA[group](instance)}
@@ -1989,6 +2055,11 @@ def _local_wipe(h, r):
 @route("/integrations/remove", protected=True)
 def _integrations_remove(h, r):
     return h.reply_json(remove_integration(r.first("id"), forget=r.first("forget") == "1", buttons=r.first("buttons") == "1"))
+
+
+@route("/premiere/backfill", protected=True)
+def _premiere_backfill(h, r):
+    return h.reply_json(premiere_backfill())
 
 
 @route("/integrations/add", protected=True)
