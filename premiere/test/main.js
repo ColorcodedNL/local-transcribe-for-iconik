@@ -52,8 +52,21 @@ async function hasTranscript(clip) {
   catch (e) { return null; }
 }
 
-async function load() {
-  logBox.textContent = "";
+async function readSegments(json, variant) {
+  if (variant === "C") {
+    // TextSegments.importFromJSON(json, callback): de tweede importfunctie uit de documentatie
+    return await new Promise((resolve, reject) => {
+      let done = false;
+      const ok = ppro.TextSegments.importFromJSON(json, (segments) => { done = true; resolve(segments); });
+      log(`  TextSegments.importFromJSON gaf ${ok}`);
+      setTimeout(() => { if (!done) reject(new Error("callback kwam niet binnen 10 s")); }, 10000);
+    });
+  }
+  return await ppro.Transcript.importFromJSON(json);
+}
+
+async function load(variant) {
+  logBox.textContent = `Variant ${variant}\n`;
   for (const { project, clip, path, name } of await selectedClips()) {
     const jsonPath = base(path) + ".premiere.json";
     let json;
@@ -61,18 +74,21 @@ async function load() {
     catch (e) { log(`${name}: geen ${jsonPath.split("/").pop()} naast de media (${e.message || e})`); continue; }
     try {
       log(`${name}: had al een transcript: ${await hasTranscript(clip)}`);
-      const segments = await ppro.Transcript.importFromJSON(json);
+      const segments = await readSegments(json, variant);
+      log(`  segmenten: ${segments ? Object.prototype.toString.call(segments) : segments}`);
       let ok = false;
-      project.lockedAccess(() => {
+      const run = () => {
         const action = ppro.Transcript.createImportTextSegmentsAction(segments, clip);
         ok = project.executeTransaction((compound) => { compound.addAction(action); }, "Transcript laden");
-      });
-      log(`${name}: transactie meldt ${ok}; heeft nu transcript: ${await hasTranscript(clip)}`);
+      };
+      if (variant === "B") run(); else project.lockedAccess(run);
+      await new Promise((r) => setTimeout(r, 1000));
+      log(`  transactie meldt ${ok}; heeft nu transcript: ${await hasTranscript(clip)}`);
     } catch (e) {
       log(`${name}: fout ${e.message || e}`);
     }
   }
-  log("Klaar. Kijk in het Text-paneel (clip in de Source Monitor).");
+  log("Klaar. Laad de clip opnieuw in de Source Monitor en kijk in het Text-paneel.");
 }
 
 async function exportTranscript() {
@@ -90,5 +106,7 @@ async function exportTranscript() {
   }
 }
 
-document.getElementById("load").addEventListener("click", () => load().catch((e) => log(`fout: ${e.message || e}`)));
+for (const variant of ["A", "B", "C"]) {
+  document.getElementById("load" + variant).addEventListener("click", () => load(variant).catch((e) => log(`fout: ${e.message || e}`)));
+}
 document.getElementById("export").addEventListener("click", () => exportTranscript().catch((e) => log(`fout: ${e.message || e}`)));

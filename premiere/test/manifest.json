@@ -2,7 +2,7 @@
   "manifestVersion": 5,
   "id": "nl.colorcoded.local-transcribe.premiere-test",
   "name": "Local Transcribe (test)",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "main": "index.html",
   "host": {
     "app": "premierepro",
