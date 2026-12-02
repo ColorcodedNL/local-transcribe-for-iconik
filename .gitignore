@@ -15,3 +15,6 @@ serve.log
 
 # macOS
 .DS_Store
+
+# Personal notes for AI sessions, never in git
+CLAUDE.local.md
