@@ -196,6 +196,8 @@ header { flex-wrap: wrap; row-gap: 2px; }
 #findBar .opts { gap: 14px; color: var(--muted); }
 #findBar .opts label { display: inline-flex; align-items: center; gap: 5px; }
 #findBar .btn { padding: 2px 9px; font-size: 12px; flex: none; }
+#findMore { all: unset; margin-left: auto; display: inline-flex; align-items: center; gap: 4px; color: var(--accent); cursor: default; padding: 1px 2px; border-radius: 4px; }
+#findMore:focus-visible { outline: 2px solid var(--accent); }
 #findMore svg { transition: transform .12s; }
 #findMore[aria-expanded="true"] svg { transform: rotate(90deg); }
 #findCount.done { color: var(--good, #2e9a48); }
@@ -297,13 +299,14 @@ header { flex-wrap: wrap; row-gap: 2px; }
     <div id="speakers"></div>
     <div id="count"></div>
     <div id="findBar" hidden>
-      <div class="frow"><button class="icon" id="findMore" aria-expanded="false"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg></button><input type="text" id="findIn" spellcheck="false" autocomplete="off"><span id="findCount" aria-live="polite"></span>
+      <div class="frow"><input type="text" id="findIn" spellcheck="false" autocomplete="off"><span id="findCount" aria-live="polite"></span>
         <button class="icon" id="findPrev"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m3.5 10 4.5-4.5 4.5 4.5"/></svg></button>
         <button class="icon" id="findNext"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m3.5 6 4.5 4.5 4.5-4.5"/></svg></button>
         <button class="icon" id="findClose"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13"/></svg></button></div>
-      <div class="frow" id="replRow" hidden><span style="width: 24px; flex: none"></span><input type="text" id="replIn" spellcheck="false" autocomplete="off">
+      <div class="frow" id="replRow" hidden><input type="text" id="replIn" spellcheck="false" autocomplete="off">
         <button class="btn" id="replOne"></button><button class="btn" id="replAll"></button></div>
-      <div class="frow opts"><label><input type="checkbox" id="findCase"> <span id="findCaseL"></span></label><label><input type="checkbox" id="findWhole" checked> <span id="findWholeL"></span></label></div>
+      <div class="frow opts"><label><input type="checkbox" id="findCase"> <span id="findCaseL"></span></label><label><input type="checkbox" id="findWhole" checked> <span id="findWholeL"></span></label>
+        <button id="findMore" aria-expanded="false"><svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg><span id="findMoreL"></span></button></div>
     </div>
     <div id="list"></div>
   </section>
@@ -330,9 +333,9 @@ const TEXT = {
   nl: {
     back: "‹ Opdrachten", prev: "Vorig blok", next: "Volgend blok",
     undo: "Ongedaan maken (⌘Z)", redo: "Opnieuw (⇧⌘Z)",
-    find: "Zoeken (⌘F)", findPh: "Zoek in de tekst", findOf: (a, n) => `${a} van ${n}`, findNone: "Niet gevonden", findCase: "Hoofdlettergevoelig", findWhole: "Hele woorden",
+    find: "Zoeken en vervangen (⌘F)", findPh: "Zoek in de tekst", findOf: (a, n) => `${a} van ${n}`, findNone: "Niet gevonden", findCase: "Hoofdlettergevoelig", findWhole: "Hele woorden",
     findPrev: "Vorige (⇧⌘G)", findNext: "Volgende (⌘G)", findClose: "Sluiten (Esc)",
-    findMore: "Vervangen (⌥⌘F)", replPh: "Vervang door", replOne: "Vervang", replAll: "Vervang alles", replOneHint: "Vervang deze en ga naar de volgende (Enter)",
+    findMore: "Vervangen (⌥⌘F)", findMoreL: "Vervangen", replPh: "Vervang door", replOne: "Vervang", replAll: "Vervang alles", replOneHint: "Vervang deze en ga naar de volgende (Enter)",
     replAllHint: "Vervang alle treffers in één keer; ⌘Z zet ze in één keer terug", replaced: n => `${n} vervangen`, discard: "Wijzigingen weggooien", discardSure: "Zeker weten? Klik nogmaals",
     clean: "Nog niets gewijzigd", changes: n => `${n} ${n === 1 ? "wijziging" : "wijzigingen"} als concept op deze Mac`,
     restart: "Herstart de app.", saving: "Bewaren...", saveFail: e => `Concept bewaren lukte niet: ${e}`, draftFrom: t => `Concept van ${t} geopend`,
@@ -397,9 +400,9 @@ const TEXT = {
   en: {
     back: "‹ Jobs", prev: "Previous block", next: "Next block",
     undo: "Undo (⌘Z)", redo: "Redo (⇧⌘Z)",
-    find: "Find (⌘F)", findPh: "Find in the text", findOf: (a, n) => `${a} of ${n}`, findNone: "Not found", findCase: "Match case", findWhole: "Whole words",
+    find: "Find and replace (⌘F)", findPh: "Find in the text", findOf: (a, n) => `${a} of ${n}`, findNone: "Not found", findCase: "Match case", findWhole: "Whole words",
     findPrev: "Previous (⇧⌘G)", findNext: "Next (⌘G)", findClose: "Close (Esc)",
-    findMore: "Replace (⌥⌘F)", replPh: "Replace with", replOne: "Replace", replAll: "Replace all", replOneHint: "Replace this one and go to the next (Enter)",
+    findMore: "Replace (⌥⌘F)", findMoreL: "Replace", replPh: "Replace with", replOne: "Replace", replAll: "Replace all", replOneHint: "Replace this one and go to the next (Enter)",
     replAllHint: "Replace every match at once; ⌘Z undoes them at once", replaced: n => `${n} replaced`, discard: "Discard changes", discardSure: "Are you sure? Click again",
     clean: "No changes yet", changes: n => `${n} ${n === 1 ? "change" : "changes"} kept as a draft on this Mac`,
     restart: "Restart the app.", saving: "Saving...", saveFail: e => `Saving the draft failed: ${e}`, draftFrom: t => `Draft from ${t} opened`,
@@ -1754,7 +1757,7 @@ async function start() {
   $("undo").title = T.undo; $("undo").setAttribute("aria-label", T.undo); $("redo").title = T.redo; $("redo").setAttribute("aria-label", T.redo);
   $("prev").setAttribute("aria-label", T.prev); $("next").setAttribute("aria-label", T.next);
   for (const [id, key] of [["findBtn", "find"], ["findPrev", "findPrev"], ["findNext", "findNext"], ["findClose", "findClose"], ["findMore", "findMore"]]) { $(id).title = T[key]; $(id).setAttribute("aria-label", T[key]); }
-  $("findIn").placeholder = T.findPh; $("findIn").setAttribute("aria-label", T.findPh); $("findCaseL").textContent = T.findCase; $("findWholeL").textContent = T.findWhole;
+  $("findIn").placeholder = T.findPh; $("findIn").setAttribute("aria-label", T.findPh); $("findCaseL").textContent = T.findCase; $("findWholeL").textContent = T.findWhole; $("findMoreL").textContent = T.findMoreL;
   $("replIn").placeholder = T.replPh; $("replIn").setAttribute("aria-label", T.replPh);
   $("replOne").textContent = T.replOne; $("replOne").title = T.replOneHint; $("replAll").textContent = T.replAll; $("replAll").title = T.replAllHint;
   $("splitBtn").innerHTML = `${T.split}<kbd>S</kbd>`; $("mergeBtn").innerHTML = `${T.merge}<kbd>M</kbd>`; $("newBtn").innerHTML = `${T.newBlock}<kbd>N</kbd>`;

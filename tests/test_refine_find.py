@@ -89,13 +89,15 @@ with sync_playwright() as p:
 
         # 1. De knop staat er, de balk nog niet.
         check("start: vergrootglas zichtbaar, met de sneltoets in de tooltip",
-              page.locator("#findBtn").is_visible() and page.get_attribute("#findBtn", "title") == "Zoeken (⌘F)", page.get_attribute("#findBtn", "title"))
+              page.locator("#findBtn").is_visible() and page.get_attribute("#findBtn", "title") == "Zoeken en vervangen (⌘F)", page.get_attribute("#findBtn", "title"))
         check("start: de zoekbalk is dicht", not page.locator("#findBar").is_visible())
 
         # 2. ⌘F opent de balk met de cursor erin; typen zoekt meteen.
         page.locator("#list").click(position={"x": 5, "y": 5})
         page.keyboard.press(f"{MOD}+f")
         check("⌘F: balk open, cursor in het zoekveld", page.locator("#findBar").is_visible() and ev("document.activeElement.id") == "findIn")
+        check("⌘F: vervangen dicht, maar de knop Vervangen staat in beeld", not page.locator("#replRow").is_visible()
+              and page.locator("#findMore").is_visible() and page.locator("#findMore").inner_text() == "Vervangen")
         page.keyboard.type("univee")
         check("zoeken: hele woorden en zonder hoofdletters, met een komma erachter", count() == "1 van 3" and hits() == ["Univee", "Univee,", "univee."], f"{count()} {hits()}")
         check("zoeken: de eerste treffer is gekozen", ev("picked") == 0 and ev("finder.cur") == 0)
@@ -156,6 +158,11 @@ with sync_playwright() as p:
         check("na een bewerking: de telling klopt weer", count().endswith("van 2"), count())
 
         # 10. ⌥⌘F: vervangen erbij, met de cursor in het vervangveld omdat er al een zoekterm is.
+        page.click("#findMore")
+        check("de knop Vervangen klapt het vervangveld open en weer dicht", page.locator("#replRow").is_visible()
+              and ev("document.activeElement.id") == "replIn")
+        page.click("#findMore")
+        check("en weer dicht", not page.locator("#replRow").is_visible())
         page.keyboard.press("Escape")
         page.click("#b0 .nr")                                 # zoeken begint bij het gekozen blok
         page.keyboard.press(f"Alt+{MOD}+f")
