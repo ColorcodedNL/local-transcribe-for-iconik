@@ -663,6 +663,66 @@ def fix_app_menu():
         print(f"About: {error}")
 
 
+_find = []  # het doel van de menu-items voor zoeken, zodat Python het niet opruimt
+
+
+def find_in_window(js):
+    """Een zoekactie naar Refine. Alleen de pagina van Refine kent de functies; elders gebeurt er niets.
+    In een eigen draad: evaluate_js wacht op de hoofddraad, en daar komt het menu vandaan."""
+    import webview
+    script = f"typeof {js.split('(')[0]} === 'function' && {js}"
+    for w in list(webview.windows):
+        threading.Thread(target=w.evaluate_js, args=(script,), daemon=True).start()
+
+
+def add_find_menu():
+    """Op de hoofddraad. Wijzig › Zoek met Zoek…, Volgende en Vorige, zoals in elke Mac-app, zodat zoeken in
+    Refine ook te vinden is zonder de sneltoets te kennen. Het menu vangt ⌘F en ⌘G voor de pagina ze ziet."""
+    import objc
+    import AppKit
+
+    class FindTarget(AppKit.NSObject):
+        @objc.typedSelector(b"v@:@")
+        def findOpen_(self, sender):
+            find_in_window("openFind()")
+
+        @objc.typedSelector(b"v@:@")
+        def findNext_(self, sender):
+            find_in_window("findStep(1)")
+
+        @objc.typedSelector(b"v@:@")
+        def findPrevious_(self, sender):
+            find_in_window("findStep(-1)")
+
+    try:
+        menu = AppKit.NSApp.mainMenu()
+        edit = None
+        for top in (menu.itemArray() if menu else []):
+            sub = top.submenu()
+            if sub and any(item.action() in ("copy:", "selectAll:") for item in sub.itemArray()):
+                edit = sub
+                break
+        if edit is None:
+            print("Zoeken: Wijzig-menu niet gevonden")
+            return
+        target = FindTarget.alloc().init()
+        _find.append(target)
+        L = transcribe.L
+        find_menu = AppKit.NSMenu.alloc().initWithTitle_(L("Zoek", "Find"))
+        for title, action, key, mods in ((L("Zoek…", "Find…"), "findOpen:", "f", 0),
+                                         (L("Volgende", "Find Next"), "findNext:", "g", 0),
+                                         (L("Vorige", "Find Previous"), "findPrevious:", "g", AppKit.NSEventModifierFlagShift)):
+            item = find_menu.addItemWithTitle_action_keyEquivalent_(title, action, key)
+            item.setKeyEquivalentModifierMask_(AppKit.NSEventModifierFlagCommand | mods)
+            item.setTarget_(target)
+        holder = AppKit.NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(L("Zoek", "Find"), None, "")
+        holder.setSubmenu_(find_menu)
+        edit.addItem_(AppKit.NSMenuItem.separatorItem())
+        edit.addItem_(holder)
+    except Exception as error:
+        print(f"Zoeken: {error}")
+
+
 OLD_BUNDLE = "Local Transcribe for Iconik.app"   # de naam van de bundel tot stap 6g
 OLD_BUNDLE_KEPT = SUPPORT / "old-app-kept"       # iemand zei Laat staan: niet elke start opnieuw vragen
 
@@ -706,6 +766,7 @@ def mark_started():
     try:
         from PyObjCTools import AppHelper
         AppHelper.callAfter(fix_app_menu)
+        AppHelper.callAfter(add_find_menu)
     except Exception as error:
         print(f"About: {error}")
     try:

@@ -183,6 +183,21 @@ header { flex-wrap: wrap; row-gap: 2px; }
 #subMenu button.danger:hover, #subMenu button.danger:focus { background: var(--bad); color: #fff; }
 #subMenu hr { border: 0; height: 1px; background: var(--soft); margin: 5px 0; }
 .lane-pick { cursor: default; }
+/* Zoeken: een balk boven de lijst. De treffers kleuren de woorden; de huidige iets sterker. */
+#findBar { padding: 6px 8px 5px 10px; border-bottom: 1px solid var(--line); background: var(--head); display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+#findBar .frow { display: flex; align-items: center; gap: 4px; min-width: 0; }
+#findBar input[type=text] { flex: 1; min-width: 0; font: inherit; font-size: 13px; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+             padding: 3px 7px; -webkit-user-select: text; user-select: text; }
+#findBar input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+#findCount { color: var(--muted); white-space: nowrap; min-width: 56px; text-align: right; padding: 0 4px; }
+#findCount.none { color: var(--bad); }
+#findBar .icon { width: 24px; height: 24px; flex: none; }
+#findBar .icon:disabled { opacity: .35; }
+#findBar .opts { gap: 14px; color: var(--muted); }
+#findBar .opts label { display: inline-flex; align-items: center; gap: 5px; }
+#findBtn[aria-pressed="true"] { background: var(--soft); }
+.hit { background: color-mix(in srgb, #f5c542 45%, transparent); border-radius: 2px; }
+.hit.cur { background: #f5c542; color: #000; }
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -193,6 +208,7 @@ header { flex-wrap: wrap; row-gap: 2px; }
   <span class="tag">Refine</span>
   <span class="dim" id="status"></span>
   <span class="grow"></span>
+  <button class="icon" id="findBtn" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.3"/><path d="m10 10 4 4"/></svg></button>
   <button class="icon" id="undo" disabled><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 4 2.5 7.5 6 11M3 7.5h6.5a4 4 0 0 1 0 8H8"/></svg></button>
   <button class="icon" id="redo" disabled><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 4l3.5 3.5L10 11M13 7.5H6.5a4 4 0 0 0 0 8H8"/></svg></button>
   <button class="btn primary" id="writeBtn" hidden></button>
@@ -276,6 +292,13 @@ header { flex-wrap: wrap; row-gap: 2px; }
     </div>
     <div id="speakers"></div>
     <div id="count"></div>
+    <div id="findBar" hidden>
+      <div class="frow"><input type="text" id="findIn" spellcheck="false" autocomplete="off"><span id="findCount" aria-live="polite"></span>
+        <button class="icon" id="findPrev"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m3.5 10 4.5-4.5 4.5 4.5"/></svg></button>
+        <button class="icon" id="findNext"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m3.5 6 4.5 4.5 4.5-4.5"/></svg></button>
+        <button class="icon" id="findClose"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13"/></svg></button></div>
+      <div class="frow opts"><label><input type="checkbox" id="findCase"> <span id="findCaseL"></span></label><label><input type="checkbox" id="findWhole" checked> <span id="findWholeL"></span></label></div>
+    </div>
     <div id="list"></div>
   </section>
 </div>
@@ -300,7 +323,9 @@ header { flex-wrap: wrap; row-gap: 2px; }
 const TEXT = {
   nl: {
     back: "‹ Opdrachten", prev: "Vorig blok", next: "Volgend blok",
-    undo: "Ongedaan maken (⌘Z)", redo: "Opnieuw (⇧⌘Z)", discard: "Wijzigingen weggooien", discardSure: "Zeker weten? Klik nogmaals",
+    undo: "Ongedaan maken (⌘Z)", redo: "Opnieuw (⇧⌘Z)",
+    find: "Zoeken (⌘F)", findPh: "Zoek in de tekst", findOf: (a, n) => `${a} van ${n}`, findNone: "Niet gevonden", findCase: "Hoofdlettergevoelig", findWhole: "Hele woorden",
+    findPrev: "Vorige (⇧⌘G)", findNext: "Volgende (⌘G)", findClose: "Sluiten (Esc)", discard: "Wijzigingen weggooien", discardSure: "Zeker weten? Klik nogmaals",
     clean: "Nog niets gewijzigd", changes: n => `${n} ${n === 1 ? "wijziging" : "wijzigingen"} als concept op deze Mac`,
     restart: "Herstart de app.", saving: "Bewaren...", saveFail: e => `Concept bewaren lukte niet: ${e}`, draftFrom: t => `Concept van ${t} geopend`,
     speakerWord: "Spreker", addSpeaker: "+ Spreker", rename: "Klik om de naam te wijzigen",
@@ -363,7 +388,9 @@ const TEXT = {
   },
   en: {
     back: "‹ Jobs", prev: "Previous block", next: "Next block",
-    undo: "Undo (⌘Z)", redo: "Redo (⇧⌘Z)", discard: "Discard changes", discardSure: "Are you sure? Click again",
+    undo: "Undo (⌘Z)", redo: "Redo (⇧⌘Z)",
+    find: "Find (⌘F)", findPh: "Find in the text", findOf: (a, n) => `${a} of ${n}`, findNone: "Not found", findCase: "Match case", findWhole: "Whole words",
+    findPrev: "Previous (⇧⌘G)", findNext: "Next (⌘G)", findClose: "Close (Esc)", discard: "Discard changes", discardSure: "Are you sure? Click again",
     clean: "No changes yet", changes: n => `${n} ${n === 1 ? "change" : "changes"} kept as a draft on this Mac`,
     restart: "Restart the app.", saving: "Saving...", saveFail: e => `Saving the draft failed: ${e}`, draftFrom: t => `Draft from ${t} opened`,
     speakerWord: "Speaker", addSpeaker: "+ Speaker", rename: "Click to change the name",
@@ -623,6 +650,7 @@ function renderList() {
     return `<div class="blk${level ? " warn" + level : ""}" id="b${i}" data-i="${i}"><span class="nr${level ? " " + tone[level] : ""}">${i + 1}</span><span class="meta"><span class="mono">${tc(b.start)} → ${tc(b.end)}</span><span>${secs(b.end - b.start)}</span>${extra}<span class="who"><i class="sw" style="background:${sp.color}"></i>${esc(sp.name)}</span></span><span class="txt">${words}</span></div>`;
   }).join("");
   $("list").innerHTML = html;
+  if (finder.open) { findScan(); paintFind(); }   // de tekst kan veranderd zijn: de treffers opnieuw
 }
 function mark(cls, i, old) {
   if (old >= 0) $("b" + old)?.classList.remove(cls);
@@ -639,6 +667,99 @@ $("list").addEventListener("click", e => {
   if (window.getSelection().toString()) return;   // tekst selecteren mag zonder te springen
   const el = e.target.closest(".blk"); if (el) pick(+el.dataset.i, true);
 });
+
+// --- zoeken: de balk boven de lijst (⌘F, de knop met het vergrootglas of Wijzig › Zoek in de menubalk) ---
+// Werkt op de laag die bewerkt wordt, net als ongedaan maken. Een treffer ligt binnen één blok; een zin over
+// meerdere woorden mag. Hele woorden: niet midden in een langer woord, leestekens eromheen tellen niet mee.
+const finder = {open: false, hits: [], cur: -1, from: 0};   // from: het blok waar het zoeken begint
+function findRegex() {
+  const q = $("findIn").value.replace(/\s+/g, " ").trim();
+  if (!q) return null;
+  const body = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pat = $("findWhole").checked ? `(?<![\\p{L}\\p{N}])${body}(?![\\p{L}\\p{N}])` : body;
+  return new RegExp(pat, "gu" + ($("findCase").checked ? "" : "i"));
+}
+function findScan() {
+  const re = findRegex(), hits = [];
+  if (re) blocks.forEach((b, i) => { for (const m of b.display.matchAll(re)) if (m[0]) hits.push({i, from: m.index, to: m.index + m[0].length}); });
+  finder.hits = hits; finder.cur = Math.min(finder.cur, hits.length - 1);
+}
+// De woorden van een treffer [eerste, laatste], of null als het blok alleen tekst heeft (geen woordtiming).
+function hitWords(b, h) {
+  if (b.text || !b.words.length) return null;
+  let at = 0, k0 = -1, k1 = -1;
+  b.words.forEach((w, k) => { const e = at + w.text.length; if (e > h.from && at < h.to) { if (k0 < 0) k0 = k; k1 = k; } at = e + 1; });
+  return k0 < 0 ? null : [k0, k1];
+}
+function paintFind() {
+  document.querySelectorAll("#list .hit").forEach(el => el.classList.remove("hit", "cur"));
+  const n = finder.hits.length, q = $("findIn").value.trim();
+  $("findCount").textContent = !q ? "" : n ? T.findOf(Math.max(finder.cur, 0) + 1, n) : T.findNone;
+  $("findCount").classList.toggle("none", !!q && !n);
+  $("findPrev").disabled = $("findNext").disabled = !n;
+  if (!finder.open) return;
+  finder.hits.forEach((h, k) => {
+    const el = $("b" + h.i); if (!el) return;
+    const r = hitWords(blocks[h.i], h);
+    const targets = r ? [...el.querySelectorAll(".w")].filter(w => +w.dataset.w >= r[0] && +w.dataset.w <= r[1]) : [el.querySelector(".txt")];
+    targets.forEach(t => { if (t) { t.classList.add("hit"); if (k === finder.cur) t.classList.add("cur"); } });
+  });
+}
+// Naar treffer k (rondom): het blok kiezen, de afspeelkop naar het eerste woord, in beeld schuiven.
+function findGo(k) {
+  const n = finder.hits.length;
+  if (!n) { paintFind(); return; }
+  finder.cur = ((k % n) + n) % n;
+  const h = finder.hits[finder.cur], b = blocks[h.i], r = hitWords(b, h);
+  pick(h.i, false); follow = true; seek(r ? b.words[r[0]].start : b.start);
+  paintFind();
+  document.querySelector("#list .hit.cur")?.scrollIntoView({block: "nearest"});
+}
+// De eerste treffer vanaf het blok waar het zoeken begon (bij openen, of de laatste stap met volgende/vorige):
+// zo springt typen niet weg naar een treffer van een korter stukje van het woord.
+function findFromHere() {
+  findScan();
+  const k = finder.hits.findIndex(h => h.i >= finder.from);
+  findGo(k < 0 ? 0 : k);
+}
+function openFind() {
+  const sel = window.getSelection().toString().replace(/\s+/g, " ").trim();
+  const editing = document.activeElement?.closest?.("[contenteditable]");
+  if (sel && sel.length <= 80 && !editing && !$("findBar").contains(document.activeElement)) $("findIn").value = sel;
+  if (!finder.open) finder.from = Math.max(picked, 0);
+  finder.open = true; $("findBar").hidden = false; $("findBtn").setAttribute("aria-pressed", "true");
+  $("findIn").focus(); $("findIn").select();
+  if ($("findIn").value.trim()) findFromHere(); else { findScan(); paintFind(); }
+}
+function closeFind() {
+  finder.open = false; finder.hits = []; finder.cur = -1;
+  $("findBar").hidden = true; $("findBtn").setAttribute("aria-pressed", "false");
+  paintFind();
+  if ($("findBar").contains(document.activeElement)) document.activeElement.blur();
+}
+function findStep(dir) {
+  if (!finder.open) { openFind(); return; }
+  if (finder.hits.length) { findGo(finder.cur + dir); finder.from = finder.hits[finder.cur].i; }
+}
+$("findBtn").onclick = () => finder.open ? closeFind() : openFind();
+$("findPrev").onclick = () => findStep(-1);
+$("findNext").onclick = () => findStep(1);
+$("findClose").onclick = closeFind;
+$("findIn").addEventListener("input", () => { if ($("findIn").value.trim()) findFromHere(); else { finder.cur = -1; findScan(); paintFind(); } });
+$("findCase").onchange = $("findWhole").onchange = () => { findFromHere(); $("findIn").focus(); };
+$("findBar").addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey) return;            // ⌘G en ⌘F: zie hieronder
+  e.stopPropagation();                           // typen is geen sneltoets van de speler
+  if (e.key === "Escape") { e.preventDefault(); closeFind(); }
+  else if (e.key === "Enter" && e.target === $("findIn")) { e.preventDefault(); findStep(e.shiftKey ? -1 : 1); }
+});
+// ⌘F, ⌘G en ⇧⌘G overal in Refine, ook in een invulveld. In de app vangt de menubalk (Wijzig › Zoek) ze eerst
+// en roept dezelfde functies aan; dit is voor als het menu er niet is (de browsertest).
+document.addEventListener("keydown", e => {
+  if (!(e.metaKey || e.ctrlKey) || !$("makeBack").hidden) return;
+  if (e.code === "KeyF" && !e.altKey) { e.preventDefault(); e.stopPropagation(); openFind(); }
+  else if (e.code === "KeyG") { e.preventDefault(); e.stopPropagation(); findStep(e.shiftKey ? -1 : 1); }
+}, true);
 
 // --- tijdlijn op één canvas ---
 const cv = $("canvas"), ctx = cv.getContext("2d");
@@ -1586,6 +1707,8 @@ async function start() {
   $("back").textContent = T.back; $("keys").textContent = T.keys; $("keys").parentElement.title = T.keys;
   $("undo").title = T.undo; $("undo").setAttribute("aria-label", T.undo); $("redo").title = T.redo; $("redo").setAttribute("aria-label", T.redo);
   $("prev").setAttribute("aria-label", T.prev); $("next").setAttribute("aria-label", T.next);
+  for (const [id, key] of [["findBtn", "find"], ["findPrev", "findPrev"], ["findNext", "findNext"], ["findClose", "findClose"]]) { $(id).title = T[key]; $(id).setAttribute("aria-label", T[key]); }
+  $("findIn").placeholder = T.findPh; $("findIn").setAttribute("aria-label", T.findPh); $("findCaseL").textContent = T.findCase; $("findWholeL").textContent = T.findWhole;
   $("splitBtn").innerHTML = `${T.split}<kbd>S</kbd>`; $("mergeBtn").innerHTML = `${T.merge}<kbd>M</kbd>`; $("newBtn").innerHTML = `${T.newBlock}<kbd>N</kbd>`;
   $("splitBtn").title = `${T.split} (S)`; $("mergeBtn").title = `${T.merge} (M)`; $("newBtn").title = `${T.newBlock} (N)`;
   $("hearLabel").textContent = T.hear; $("zoomLabel").textContent = T.zoom; $("note").textContent = T.note;
