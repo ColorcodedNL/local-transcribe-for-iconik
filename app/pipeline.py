@@ -24,6 +24,8 @@ from filters import (  # noqa: F401
     MIN_CONFIDENCE, MIN_WORDS_OTHER_LANGUAGE, drop_repeats, expected_languages, is_hallucination, split_sentences,
 )
 import engine as engines
+import refine
+import vocabulary
 
 
 def main():
@@ -242,6 +244,7 @@ def process_asset(args, hf_token, on_info=None, prepared=None):
         source={"connector": connectors.kind_of(items.source(item_of(args))), "item": item_of(args),
                 "asset_id": args.asset_id, "version_id": version_id,
                 "title": asset.get("title") or "", "media": prepared.get("media_path") or ""})
+    raw = apply_word_list(doc)
     properties = dict(tmodel.to_iconik(doc, "", version_id)[0], engine_info=engine_info)
 
     if not args.push:
@@ -277,15 +280,45 @@ def process_asset(args, hf_token, on_info=None, prepared=None):
             # Kon niet schrijven (alleen-lezen, geen rechten): het transcript op deze Mac bewaren, zodat een andere
             # plek kiezen het alleen nog wegschrijft, zonder opnieuw te transcriberen (stap 6d).
             save_transcript(doc, item_of(args))
+            keep_raw(item_of(args), raw, doc)
             save_waves(item_of(args), prepared.get("peaks"))
         raise
     transcription_id, written = result["id"], result["segments"]
     print(f"\nKlaar. Transcript {transcription_id} weggeschreven.")
     doc.source["transcription_id"] = transcription_id
     save_transcript(doc, item_of(args))
+    keep_raw(item_of(args), raw, doc)
     save_waves(item_of(args), prepared.get("peaks"))
     return {"title": asset.get("title"), "segments": written,
             "speakers": len(numbers), "pushed": True, "language": language}
+
+
+def apply_word_list(doc):
+    """De correctielijst (Instellingen › Woorden) op het nieuwe transcript, na de filters en voor het wegschrijven.
+    Het aantal vervangingen komt in engine.replacements. Geeft het rauwe transcript als er iets veranderde (om als
+    origineel te bewaren), anders None. Een lijst die niet te lezen is laat het transcript zoals het is."""
+    try:
+        rules = refine.WORDS.rules()
+    except Exception as error:
+        print(f"Correctielijst niet te lezen: {error}")
+        return None
+    if not rules:
+        return None
+    raw = tmodel.from_dict(tmodel.to_dict(doc))
+    count = vocabulary.apply(doc, rules)
+    if not count:
+        return None
+    doc.engine["replacements"] = count
+    print(f"Correctielijst: {count} woord(en) vervangen")
+    return raw
+
+
+def keep_raw(item, raw, doc):
+    """Het rauwe transcript als origineel, met dezelfde bron als de kopie op deze Mac."""
+    if raw is not None:
+        raw.source = dict(doc.source)
+        raw.engine.pop("replacements", None)
+        refine.keep_original(item, raw)
 
 
 def write_existing(args, prepared):

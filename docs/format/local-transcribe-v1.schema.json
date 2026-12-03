@@ -18,7 +18,8 @@
         "type": {"type": "string"},
         "model": {"type": "string"},
         "revision": {"type": ["string", "null"]},
-        "version": {"type": ["string", "null"]}
+        "version": {"type": ["string", "null"]},
+        "replacements": {"description": "Since minor 1. How many words the correction list (Settings › Words) replaced right after transcription. Absent when it replaced nothing. The name stays mlx-whisper: a list is not a check by a person.", "type": "integer", "minimum": 1}
       }
     },
     "source": {

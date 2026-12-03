@@ -2278,8 +2278,7 @@ def _refine_originals_clear(h, r):
 
 # --- de correctielijst (Instellingen › Woorden) ---
 
-words = vocabulary.Store(transcribe.SUPPORT_DIR / "words.json", lambda: setting.get("refine.words_folder"),
-                         system.computer_name)
+words = refine.WORDS
 
 
 def words_state():

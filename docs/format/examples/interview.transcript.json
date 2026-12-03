@@ -1,6 +1,7 @@
 {
  "format": "local-transcribe",
  "version": 1,
+ "minor": 1,
  "language": "nl",
  "engine": {
   "type": "EXTERNAL",

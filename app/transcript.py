@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 
 FORMAT = "local-transcribe"
 VERSION = 1
+MINOR = 1        # 1: engine.replacements (de correctielijst, 3 december 2026)
 
 
 @dataclass
@@ -181,7 +182,7 @@ def from_iconik(properties, segments, source=None):
 
 def to_dict(transcript):
     return {
-        "format": FORMAT, "version": VERSION,
+        "format": FORMAT, "version": VERSION, "minor": MINOR,
         "language": transcript.language,
         "engine": transcript.engine, "source": transcript.source,
         "speakers": [{"id": s.id, "name": s.name} for s in transcript.speakers],

@@ -44,7 +44,8 @@ check("voorbeelden: er zijn er twee", len(examples) == 2, list(examples))
 check("schema: format en versie van de code", schema["properties"]["format"]["const"] == model.FORMAT
       and schema["properties"]["version"]["const"] == model.VERSION)
 written = model.to_dict(model.Transcript())
-check("schema: verplicht is precies wat to_dict altijd schrijft", set(schema["required"]) == set(written), sorted(written))
+check("schema: verplicht is wat to_dict altijd schrijft, behalve minor (oude bestanden hebben het niet)",
+      set(schema["required"]) == set(written) - {"minor"} and written["minor"] == model.MINOR, sorted(written))
 check("schema: elk veld dat to_dict schrijft staat erin", set(written) <= set(schema["properties"]))
 
 # --- de voorbeelden lezen, en ongewijzigd terugschrijven ---

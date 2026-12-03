@@ -25,7 +25,9 @@ import subtitles
 import audio
 import base as appbase   # (base is hier ook de naam van een bestand zonder extensie)
 import connectors
+import system
 import transcript as tmodel
+import vocabulary
 
 CHUNK_SECONDS = 6
 CHUNK_WIDTH = 960           # breedte van het beeld in de stukjes; ruim genoeg voor het venster
@@ -581,6 +583,9 @@ def _compute_waves(item, job):
 # --- concept: bewerkingen bewaren op deze Mac tot ze naar Iconik gaan (deel 3) ---
 
 DRAFTS_DIR = appbase.SUPPORT_DIR / "refine"
+# De correctielijst van deze Mac (en zo nodig de gedeelde map): Instellingen › Woorden, de pipeline en Refine.
+WORDS = vocabulary.Store(appbase.SUPPORT_DIR / "words.json", lambda: settings.get("refine.words_folder"),
+                         system.computer_name)
 DRAFT_LIMIT = 50 * 1024 * 1024
 
 
@@ -696,6 +701,19 @@ def save_to_iconik(item, version=""):
         _sessions.pop(item, None)
     print(f"Refine: correctie {transcription_id} weggeschreven ({written} regels).")
     return {"transcription_id": transcription_id, "segments": written}
+
+
+def keep_original(item, doc):
+    """Bewaart het rauwe Whisper-transcript als het origineel, als er nog geen is. Voor een transcript waarin de
+    correctielijst iets verving: de kopie op deze Mac is dan al gecorrigeerd, en Herstel het origineel en het
+    bijstellen van een model later moeten Whisper zelf hebben. Mag een opdracht nooit laten mislukken."""
+    try:
+        original = _original_path(item)
+        if not original.is_file():
+            original.parent.mkdir(parents=True, exist_ok=True)
+            _write_json(original, {"saved_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "transcript": tmodel.to_dict(doc)})
+    except Exception as error:
+        print(f"Het origineel bewaren lukte niet: {error}")
 
 
 def restore_original(item):

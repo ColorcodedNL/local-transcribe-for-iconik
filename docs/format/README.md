@@ -13,9 +13,9 @@ A UTF-8 JSON object:
 |---|---|
 | `format` | Always `"local-transcribe"`. |
 | `version` | The major version, now `1`. |
-| `minor` | Optional, the minor version. Absent means `0`. |
+| `minor` | Optional, the minor version. Absent means `0`. Local Transcribe writes `1` since `engine.replacements` was added. |
 | `language` | Language code as Whisper gives it (`nl`, `en`, ...), or empty. |
-| `engine` | What made it. `name` is `mlx-whisper` for a transcription and `local-transcribe-refined` once someone corrected it in Refine; `model`, `revision` and `version` are informative. |
+| `engine` | What made it. `name` is `mlx-whisper` for a transcription and `local-transcribe-refined` once someone corrected it in Refine; `model`, `revision` and `version` are informative. Since minor 1: `replacements`, how many words the correction list replaced right after transcription (absent when none); the name stays `mlx-whisper`. |
 | `source` | Where it belongs. Next to the media: `connector` `"local"`, `fingerprint` and `media` (the file name, never a path), `title`, and `refined: true` after a correction. |
 | `speakers` | `id` and `name` per speaker. Segments refer to the `id`. |
 | `tracks` | The audio tracks as the track analysis saw them: `number`, `label` (free text for people, in the app's language), `used` (taken into the transcription) and `db`. |
@@ -48,7 +48,7 @@ def fingerprint(path, part=1024 * 1024):
 ## The version rule
 
 - **`version` is the major version.** It goes up only when a field changes meaning or disappears. A reader refuses a file with a higher major version than it knows, and says so; it never guesses.
-- **`minor` only adds.** A new minor version only adds optional fields. A reader accepts any minor version of its major version and ignores fields it does not know. Files of version 1 written so far have no `minor` field.
+- **`minor` only adds.** A new minor version only adds optional fields. A reader accepts any minor version of its major version and ignores fields it does not know. Files written before minor 1 (December 2026) have no `minor` field.
 - **Writers keep what they do not know.** A program that changes a file and writes it back keeps unknown fields where it can.
 
 ## Reading it

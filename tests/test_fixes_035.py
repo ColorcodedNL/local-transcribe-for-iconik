@@ -265,6 +265,26 @@ check("kopie in het eigen model bewaard, met het id van het nieuwe transcript",
       len(_files) == 1 and _saved.get("format") == "local-transcribe" and _saved.get("source", {}).get("transcription_id") == "nieuw",
       (_files, _saved.get("source")))
 
+# De correctielijst (3 december 2026): na de filters toegepast, de telling in engine, het rauwe transcript als origineel.
+_refine = sys.modules["refine"]
+_rule = _refine.WORDS.save({"wrong": "woord1", "right": "Café"})
+iconik = FakeIconik()
+deleted, problem = run_push(iconik, words_count=3)
+_saved = _json.loads(_files[0].read_text())
+_texts = [w[0] for seg in _saved["segments"] for w in seg["words"]]
+check("correctielijst: toegepast op de kopie", problem is None and "Café" in _texts and "woord1" not in _texts
+      and _saved["engine"].get("replacements") == 1 and _saved["engine"].get("name") == transcribe.ENGINE_NAME, (_texts, _saved["engine"]))
+_original = _refine._original_path(_saved["source"]["item"])
+_raw = _json.loads(_original.read_text())["transcript"] if _original.is_file() else {}
+check("correctielijst: het rauwe transcript is het origineel", "woord1" in [w[0] for seg in _raw.get("segments", []) for w in seg["words"]]
+      and "replacements" not in _raw.get("engine", {}) and _raw.get("source", {}).get("transcription_id") == "nieuw", _raw.get("engine"))
+_original.unlink(missing_ok=True)
+_refine.WORDS.delete(_rule.id)
+iconik = FakeIconik()
+run_push(iconik, words_count=3)
+_saved = _json.loads(_files[0].read_text())
+check("zonder regels: geen telling en geen origineel", "replacements" not in _saved["engine"] and not _original.exists())
+
 iconik = FakeIconik(fail_bulk=True)
 deleted, problem = run_push(iconik)
 check("push mislukt: oud blijft, half nieuw weer weg", problem is not None and deleted == ["nieuw"]
