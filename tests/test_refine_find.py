@@ -213,6 +213,26 @@ with sync_playwright() as p:
         page.wait_for_function("saveTimer === null && saving === 0", timeout=5000)
         draft = refine.load_draft(A1)
         check("concept: de vervangingen zijn bewaard", draft is not None and "UNIVEE" in json.dumps(draft), str(draft)[:200])
+
+        # 15. De gedeelde tabel met app/vocabulary.py (tests/replace_cases.json): Refine vervangt hetzelfde.
+        cases = json.loads(Path("tests/replace_cases.json").read_text(encoding="utf-8"))["cases"]
+        got = ev(r"""cases => {
+            const keep = blocks, out = [];
+            for (const c of cases) {
+              const words = c.text.split(" ").map((t, k) => ({text: t, start: 1 + k * 0.3, end: 1 + k * 0.3 + 0.27, score: 0.8}));
+              const b = {start: 1, end: words[words.length - 1].end, speaker: "1", text: "", words, display: c.text};
+              blocks = [b];
+              $("findIn").value = c.wrong; $("findCase").checked = !!c.case; $("findWhole").checked = c.whole !== false;
+              findScan();
+              const n = finder.hits.length;
+              if (n) replaceIn(b, finder.hits, c.right.replace(/\s+/g, " ").trim());
+              out.push([b.words.map(w => w.text).join(" "), n]);
+            }
+            blocks = keep; $("findCase").checked = false; $("findWhole").checked = true; findScan(); paintFind();
+            return out;
+        }""", cases)
+        for case, (text, n) in zip(cases, got):
+            check(f"tabel in Refine: {case['name']}", text == case["expect"] and n == case["count"], f"{text!r} {n}")
     finally:
         browser.close()
 

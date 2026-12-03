@@ -1,0 +1,17 @@
+{
+  "about": "Dezelfde vervangregels in Refine (zoeken en vervangen) en in de correctielijst (app/vocabulary.py). Gelezen door tests/test_vocabulary.py en tests/test_refine_find.py.",
+  "cases": [
+    {"name": "een woord, met een komma erachter", "text": "Bij Univee, zei je?", "wrong": "Univee", "right": "Univé", "expect": "Bij Univé, zei je?", "count": 1},
+    {"name": "zonder hoofdletters gezocht", "text": "naar univee en UNIVEE", "wrong": "Univee", "right": "Univé", "expect": "naar Univé en Univé", "count": 2},
+    {"name": "hoofdlettergevoelig", "text": "naar univee en Univee", "wrong": "Univee", "right": "Univé", "case": true, "expect": "naar univee en Univé", "count": 1},
+    {"name": "hele woorden: niet in een langer woord", "text": "het Univeeland kantoor van Univee", "wrong": "Univee", "right": "Univé", "expect": "het Univeeland kantoor van Univé", "count": 1},
+    {"name": "hele woorden uit: ook in een langer woord", "text": "het Univeeland kantoor", "wrong": "Univee", "right": "Univé", "whole": false, "expect": "het Univéland kantoor", "count": 1},
+    {"name": "een zin naar één woord", "text": "de uni vee ploeg", "wrong": "uni vee", "right": "Univé", "expect": "de Univé ploeg", "count": 1},
+    {"name": "één woord naar een zin", "text": "versie nul.zeven nu", "wrong": "nul.zeven", "right": "nul punt zeven", "expect": "versie nul punt zeven nu", "count": 1},
+    {"name": "leestekens letterlijk", "text": "Wat? Echt? Ja.", "wrong": "Echt?", "right": "Echt!", "expect": "Wat? Echt! Ja.", "count": 1},
+    {"name": "letters met accenten als deel van een woord", "text": "café cafés", "wrong": "café", "right": "koffiehuis", "expect": "koffiehuis cafés", "count": 1},
+    {"name": "cijfers horen bij het woord", "text": "2026 en 20266", "wrong": "2026", "right": "tweeduizendzesentwintig", "expect": "tweeduizendzesentwintig en 20266", "count": 1},
+    {"name": "leeg vervangen haalt het weg", "text": "eh dus eh ja", "wrong": "eh", "right": "", "expect": "dus ja", "count": 2},
+    {"name": "niets gevonden", "text": "geen treffer hier", "wrong": "Univee", "right": "Univé", "expect": "geen treffer hier", "count": 0}
+  ]
+}
