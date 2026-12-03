@@ -676,8 +676,8 @@ def find_in_window(js):
 
 
 def add_find_menu():
-    """Op de hoofddraad. Wijzig › Zoek met Zoek…, Volgende en Vorige, zoals in elke Mac-app, zodat zoeken in
-    Refine ook te vinden is zonder de sneltoets te kennen. Het menu vangt ⌘F en ⌘G voor de pagina ze ziet."""
+    """Op de hoofddraad. Wijzig › Zoek met Zoek…, Zoek en vervang…, Volgende en Vorige, zoals in elke Mac-app, zodat zoeken in
+    Refine ook te vinden is zonder de sneltoets te kennen. Het menu vangt ⌘F, ⌥⌘F en ⌘G voor de pagina ze ziet."""
     import objc
     import AppKit
 
@@ -685,6 +685,10 @@ def add_find_menu():
         @objc.typedSelector(b"v@:@")
         def findOpen_(self, sender):
             find_in_window("openFind()")
+
+        @objc.typedSelector(b"v@:@")
+        def findReplace_(self, sender):
+            find_in_window("openFind(true)")
 
         @objc.typedSelector(b"v@:@")
         def findNext_(self, sender):
@@ -710,6 +714,7 @@ def add_find_menu():
         L = transcribe.L
         find_menu = AppKit.NSMenu.alloc().initWithTitle_(L("Zoek", "Find"))
         for title, action, key, mods in ((L("Zoek…", "Find…"), "findOpen:", "f", 0),
+                                         (L("Zoek en vervang…", "Find and Replace…"), "findReplace:", "f", AppKit.NSEventModifierFlagOption),
                                          (L("Volgende", "Find Next"), "findNext:", "g", 0),
                                          (L("Vorige", "Find Previous"), "findPrevious:", "g", AppKit.NSEventModifierFlagShift)):
             item = find_menu.addItemWithTitle_action_keyEquivalent_(title, action, key)

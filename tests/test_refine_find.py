@@ -1,5 +1,6 @@
-"""Zoeken in Refine, in een echte browser tegen de echte ontvanger: de knop, ⌘F en ⌘G, de telling, hele woorden,
-hoofdletters, een zin over meerdere woorden, leestekens, en dat typen in de balk geen sneltoets van de speler is.
+"""Zoeken en vervangen in Refine, in een echte browser tegen de echte ontvanger: de knop, ⌘F, ⌥⌘F en ⌘G, de
+telling, hele woorden, hoofdletters, een zin over meerdere woorden, leestekens, dat typen in de balk geen sneltoets
+van de speler is, Vervang en Vervang alles met de woordtiming, en ongedaan maken in één stap.
 
 Zonder origineel, dus met alleen tekst (de speler is van WebKit, zie test_refine_window.py). Het menu Wijzig › Zoek
 zit in de app (app_main.add_find_menu) en roept dezelfde functies aan; dat is hier niet te zien.
@@ -31,7 +32,7 @@ for name in ("mlx", "mlx_whisper", "torch", "webview"):
             __import__(name)
         except Exception:
             sys.modules[name] = types.ModuleType(name)
-import transcribe, serve  # noqa: E402,E401
+import transcribe, serve, refine  # noqa: E402,E401
 import transcript as model  # noqa: E402
 import items  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
@@ -153,6 +154,58 @@ with sync_playwright() as p:
         page.keyboard.press(f"{MOD}+f")
         ev("change(() => { blocks[3].words = retime(blocks[3], 'Dan zie ik je straks.'); blocks[3].text = ''; })")
         check("na een bewerking: de telling klopt weer", count().endswith("van 2"), count())
+
+        # 10. ⌥⌘F: vervangen erbij, met de cursor in het vervangveld omdat er al een zoekterm is.
+        page.keyboard.press("Escape")
+        page.click("#b0 .nr")                                 # zoeken begint bij het gekozen blok
+        page.keyboard.press(f"Alt+{MOD}+f")
+        check("⌥⌘F: balk met vervangen open, cursor in het vervangveld",
+              page.locator("#replRow").is_visible() and ev("document.activeElement.id") == "replIn" and page.get_attribute("#findMore", "aria-expanded") == "true")
+        old_word = ev("JSON.stringify(blocks[0].words[4])")
+        page.fill("#replIn", "Univé")
+        page.keyboard.press("Enter")
+        w = ev("blocks[0].words[4]")
+        check("Vervang (Enter): het woord vervangen, met de tijd van het oude woord en zonder golflijn",
+              w["text"] == "Univé" and w["start"] == json.loads(old_word)["start"] and w["end"] == json.loads(old_word)["end"] and w["score"] == 1, f"{w} {old_word}")
+        check("Vervang: door naar de volgende treffer", count() == "1 van 1" and ev("picked") == 1, f"{count()} {ev('picked')}")
+        check("Vervang: één wijziging, als concept bewaard", ev("edits") == 2, ev("edits"))
+        page.click("#undo")
+        check("ongedaan maken zet het woord terug en de treffer telt weer", ev("blocks[0].words[4].text") == "Univee" and count().endswith("van 2"), count())
+
+        # 11. Vervang alles: alles in één keer, één ongedaan-stap, en wat het deed staat in de balk.
+        steps = ev("history.length")
+        page.click("#replAll")
+        check("Vervang alles: beide treffers, de komma blijft staan",
+              ev("blocks[0].display") == "We rijden vandaag naar Univé in Zwolle." and ev("blocks[1].display").startswith("Bij Univé, zei je?"), ev("blocks.map(b => b.display)"))
+        check("Vervang alles: de balk zegt hoeveel", count() == "2 vervangen" and "done" in page.get_attribute("#findCount", "class"), count())
+        check("Vervang alles: één ongedaan-stap", ev("history.length") == steps + 1, ev("history.length"))
+        page.click("#undo")
+        check("ongedaan maken zet alles in één keer terug", ev("blocks[0].words[4].text") == "Univee" and ev("blocks[1].words[1].text") == "Univee,")
+
+        # 12. Een zin naar één woord: de tijd loopt van het eerste tot het laatste woord.
+        uni, vee = ev("blocks[2].words.find(w => w.text === 'uni')"), ev("blocks[2].words.find(w => w.text === 'vee')")
+        n_words = ev("blocks[2].words.length")
+        page.fill("#findIn", "uni vee")
+        page.fill("#replIn", "Univé")
+        page.click("#replAll")
+        new = ev("blocks[2].words.find(w => w.text === 'Univé')")
+        check("zin naar één woord: van het begin van het eerste tot het eind van het laatste",
+              new and new["start"] == uni["start"] and new["end"] == vee["end"] and ev("blocks[2].words.length") == n_words - 1, f"{new} {uni} {vee}")
+
+        # 13. De vervanging past zelf op de zoekterm: Vervang blijft niet op dezelfde plek hangen.
+        page.fill("#findIn", "univee")
+        page.fill("#replIn", "UNIVEE")
+        first = ev("finder.hits[finder.cur].i")
+        page.locator("#replIn").press("Enter")
+        check("vervanging die zelf weer treft: door naar de andere treffer", ev("finder.hits[finder.cur].i") != first
+              and ev(f"blocks[{first}].display").count("UNIVEE") == 1, f"{count()} {first}")
+        page.locator("#replIn").press("Enter")
+        check("en daarna is de andere ook vervangen", ev("blocks[0].words[4].text") == "UNIVEE" and ev("blocks[1].words[1].text") == "UNIVEE,", ev("blocks.map(b => b.display)"))
+
+        # 14. In de concepten op deze Mac staat het resultaat.
+        page.wait_for_function("saveTimer === null && saving === 0", timeout=5000)
+        draft = refine.load_draft(A1)
+        check("concept: de vervangingen zijn bewaard", draft is not None and "UNIVEE" in json.dumps(draft), str(draft)[:200])
     finally:
         browser.close()
 

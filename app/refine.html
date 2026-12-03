@@ -195,6 +195,10 @@ header { flex-wrap: wrap; row-gap: 2px; }
 #findBar .icon:disabled { opacity: .35; }
 #findBar .opts { gap: 14px; color: var(--muted); }
 #findBar .opts label { display: inline-flex; align-items: center; gap: 5px; }
+#findBar .btn { padding: 2px 9px; font-size: 12px; flex: none; }
+#findMore svg { transition: transform .12s; }
+#findMore[aria-expanded="true"] svg { transform: rotate(90deg); }
+#findCount.done { color: var(--good, #2e9a48); }
 #findBtn[aria-pressed="true"] { background: var(--soft); }
 .hit { background: color-mix(in srgb, #f5c542 45%, transparent); border-radius: 2px; }
 .hit.cur { background: #f5c542; color: #000; }
@@ -293,10 +297,12 @@ header { flex-wrap: wrap; row-gap: 2px; }
     <div id="speakers"></div>
     <div id="count"></div>
     <div id="findBar" hidden>
-      <div class="frow"><input type="text" id="findIn" spellcheck="false" autocomplete="off"><span id="findCount" aria-live="polite"></span>
+      <div class="frow"><button class="icon" id="findMore" aria-expanded="false"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg></button><input type="text" id="findIn" spellcheck="false" autocomplete="off"><span id="findCount" aria-live="polite"></span>
         <button class="icon" id="findPrev"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m3.5 10 4.5-4.5 4.5 4.5"/></svg></button>
         <button class="icon" id="findNext"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m3.5 6 4.5 4.5 4.5-4.5"/></svg></button>
         <button class="icon" id="findClose"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13"/></svg></button></div>
+      <div class="frow" id="replRow" hidden><span style="width: 24px; flex: none"></span><input type="text" id="replIn" spellcheck="false" autocomplete="off">
+        <button class="btn" id="replOne"></button><button class="btn" id="replAll"></button></div>
       <div class="frow opts"><label><input type="checkbox" id="findCase"> <span id="findCaseL"></span></label><label><input type="checkbox" id="findWhole" checked> <span id="findWholeL"></span></label></div>
     </div>
     <div id="list"></div>
@@ -325,7 +331,9 @@ const TEXT = {
     back: "‹ Opdrachten", prev: "Vorig blok", next: "Volgend blok",
     undo: "Ongedaan maken (⌘Z)", redo: "Opnieuw (⇧⌘Z)",
     find: "Zoeken (⌘F)", findPh: "Zoek in de tekst", findOf: (a, n) => `${a} van ${n}`, findNone: "Niet gevonden", findCase: "Hoofdlettergevoelig", findWhole: "Hele woorden",
-    findPrev: "Vorige (⇧⌘G)", findNext: "Volgende (⌘G)", findClose: "Sluiten (Esc)", discard: "Wijzigingen weggooien", discardSure: "Zeker weten? Klik nogmaals",
+    findPrev: "Vorige (⇧⌘G)", findNext: "Volgende (⌘G)", findClose: "Sluiten (Esc)",
+    findMore: "Vervangen (⌥⌘F)", replPh: "Vervang door", replOne: "Vervang", replAll: "Vervang alles", replOneHint: "Vervang deze en ga naar de volgende (Enter)",
+    replAllHint: "Vervang alle treffers in één keer; ⌘Z zet ze in één keer terug", replaced: n => `${n} vervangen`, discard: "Wijzigingen weggooien", discardSure: "Zeker weten? Klik nogmaals",
     clean: "Nog niets gewijzigd", changes: n => `${n} ${n === 1 ? "wijziging" : "wijzigingen"} als concept op deze Mac`,
     restart: "Herstart de app.", saving: "Bewaren...", saveFail: e => `Concept bewaren lukte niet: ${e}`, draftFrom: t => `Concept van ${t} geopend`,
     speakerWord: "Spreker", addSpeaker: "+ Spreker", rename: "Klik om de naam te wijzigen",
@@ -390,7 +398,9 @@ const TEXT = {
     back: "‹ Jobs", prev: "Previous block", next: "Next block",
     undo: "Undo (⌘Z)", redo: "Redo (⇧⌘Z)",
     find: "Find (⌘F)", findPh: "Find in the text", findOf: (a, n) => `${a} of ${n}`, findNone: "Not found", findCase: "Match case", findWhole: "Whole words",
-    findPrev: "Previous (⇧⌘G)", findNext: "Next (⌘G)", findClose: "Close (Esc)", discard: "Discard changes", discardSure: "Are you sure? Click again",
+    findPrev: "Previous (⇧⌘G)", findNext: "Next (⌘G)", findClose: "Close (Esc)",
+    findMore: "Replace (⌥⌘F)", replPh: "Replace with", replOne: "Replace", replAll: "Replace all", replOneHint: "Replace this one and go to the next (Enter)",
+    replAllHint: "Replace every match at once; ⌘Z undoes them at once", replaced: n => `${n} replaced`, discard: "Discard changes", discardSure: "Are you sure? Click again",
     clean: "No changes yet", changes: n => `${n} ${n === 1 ? "change" : "changes"} kept as a draft on this Mac`,
     restart: "Restart the app.", saving: "Saving...", saveFail: e => `Saving the draft failed: ${e}`, draftFrom: t => `Draft from ${t} opened`,
     speakerWord: "Speaker", addSpeaker: "+ Speaker", rename: "Click to change the name",
@@ -671,7 +681,7 @@ $("list").addEventListener("click", e => {
 // --- zoeken: de balk boven de lijst (⌘F, de knop met het vergrootglas of Wijzig › Zoek in de menubalk) ---
 // Werkt op de laag die bewerkt wordt, net als ongedaan maken. Een treffer ligt binnen één blok; een zin over
 // meerdere woorden mag. Hele woorden: niet midden in een langer woord, leestekens eromheen tellen niet mee.
-const finder = {open: false, hits: [], cur: -1, from: 0};   // from: het blok waar het zoeken begint
+const finder = {open: false, hits: [], cur: -1, from: 0, note: ""};   // note: wat Vervang alles deed   // from: het blok waar het zoeken begint
 function findRegex() {
   const q = $("findIn").value.replace(/\s+/g, " ").trim();
   if (!q) return null;
@@ -694,9 +704,10 @@ function hitWords(b, h) {
 function paintFind() {
   document.querySelectorAll("#list .hit").forEach(el => el.classList.remove("hit", "cur"));
   const n = finder.hits.length, q = $("findIn").value.trim();
-  $("findCount").textContent = !q ? "" : n ? T.findOf(Math.max(finder.cur, 0) + 1, n) : T.findNone;
-  $("findCount").classList.toggle("none", !!q && !n);
-  $("findPrev").disabled = $("findNext").disabled = !n;
+  $("findCount").textContent = finder.note && !n ? finder.note : !q ? "" : n ? T.findOf(Math.max(finder.cur, 0) + 1, n) : T.findNone;
+  $("findCount").classList.toggle("none", !!q && !n && !finder.note);
+  $("findCount").classList.toggle("done", !!finder.note && !n);
+  $("findPrev").disabled = $("findNext").disabled = $("replOne").disabled = $("replAll").disabled = !n;
   if (!finder.open) return;
   finder.hits.forEach((h, k) => {
     const el = $("b" + h.i); if (!el) return;
@@ -722,15 +733,19 @@ function findFromHere() {
   const k = finder.hits.findIndex(h => h.i >= finder.from);
   findGo(k < 0 ? 0 : k);
 }
-function openFind() {
+function openFind(repl) {
   const sel = window.getSelection().toString().replace(/\s+/g, " ").trim();
   const editing = document.activeElement?.closest?.("[contenteditable]");
   if (sel && sel.length <= 80 && !editing && !$("findBar").contains(document.activeElement)) $("findIn").value = sel;
   if (!finder.open) finder.from = Math.max(picked, 0);
   finder.open = true; $("findBar").hidden = false; $("findBtn").setAttribute("aria-pressed", "true");
-  $("findIn").focus(); $("findIn").select();
+  finder.note = "";
+  if (repl) showReplace(true);
+  const field = repl && $("findIn").value.trim() ? $("replIn") : $("findIn");
+  field.focus(); field.select();
   if ($("findIn").value.trim()) findFromHere(); else { findScan(); paintFind(); }
 }
+function showReplace(on) { $("replRow").hidden = !on; $("findMore").setAttribute("aria-expanded", String(on)); }
 function closeFind() {
   finder.open = false; finder.hits = []; finder.cur = -1;
   $("findBar").hidden = true; $("findBtn").setAttribute("aria-pressed", "false");
@@ -745,19 +760,50 @@ $("findBtn").onclick = () => finder.open ? closeFind() : openFind();
 $("findPrev").onclick = () => findStep(-1);
 $("findNext").onclick = () => findStep(1);
 $("findClose").onclick = closeFind;
-$("findIn").addEventListener("input", () => { if ($("findIn").value.trim()) findFromHere(); else { finder.cur = -1; findScan(); paintFind(); } });
+$("findMore").onclick = () => { showReplace($("replRow").hidden); ($("replRow").hidden ? $("findIn") : $("replIn")).focus(); };
+$("findIn").addEventListener("input", () => { finder.note = ""; if ($("findIn").value.trim()) findFromHere(); else { finder.cur = -1; findScan(); paintFind(); } });
 $("findCase").onchange = $("findWhole").onchange = () => { findFromHere(); $("findIn").focus(); };
 $("findBar").addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey) return;            // ⌘G en ⌘F: zie hieronder
   e.stopPropagation();                           // typen is geen sneltoets van de speler
   if (e.key === "Escape") { e.preventDefault(); closeFind(); }
   else if (e.key === "Enter" && e.target === $("findIn")) { e.preventDefault(); findStep(e.shiftKey ? -1 : 1); }
+  else if (e.key === "Enter" && e.target === $("replIn")) { e.preventDefault(); replaceOne(); }
 });
-// ⌘F, ⌘G en ⇧⌘G overal in Refine, ook in een invulveld. In de app vangt de menubalk (Wijzig › Zoek) ze eerst
+// --- vervangen: tekst over de woorden leggen met retime, net als bij bewerken. Woorden die blijven houden hun
+// tijd; een nieuw woord krijgt de tijd van wat het vervangt (een zin van twee woorden naar één: van het begin van
+// het eerste tot het eind van het laatste) en geldt als zeker (geen golflijn). Vervang alles is één ongedaan-stap.
+function replaceIn(b, list, by) {
+  let text = b.display;
+  for (const h of [...list].sort((x, y) => y.from - x.from)) text = text.slice(0, h.from) + by + text.slice(h.to);
+  text = text.replace(/\s+/g, " ").trim();
+  if (b.text || !b.words.length) b.text = text; else { b.words = retime(b, text); b.text = ""; }
+}
+function replaceOne() {
+  if (!finder.hits.length) return;
+  const h = finder.hits[Math.max(finder.cur, 0)], by = $("replIn").value.replace(/\s+/g, " ").trim(), b = blocks[h.i];
+  change(() => replaceIn(b, [h], by), b);
+  // Verder na wat er nu staat: de nieuwe tekst zelf telt niet als volgende treffer (Uni → UNI blijft niet hangen).
+  findScan();
+  const at = h.from + by.length, i = blocks.indexOf(b);
+  const k = finder.hits.findIndex(x => x.i > i || (x.i === i && x.from >= at));
+  if (finder.hits.length) { findGo(k < 0 ? 0 : k); finder.from = finder.hits[finder.cur].i; } else paintFind();
+}
+function replaceAll() {
+  const n = finder.hits.length; if (!n) return;
+  const by = $("replIn").value.replace(/\s+/g, " ").trim(), per = new Map();
+  finder.hits.forEach(h => { const b = blocks[h.i]; per.set(b, (per.get(b) || []).concat([h])); });
+  change(() => per.forEach((list, b) => replaceIn(b, list, by)));
+  finder.note = T.replaced(n); finder.cur = -1;
+  findScan(); paintFind();
+}
+$("replOne").onclick = replaceOne;
+$("replAll").onclick = replaceAll;
+// ⌘F, ⌥⌘F (met vervangen), ⌘G en ⇧⌘G overal in Refine, ook in een invulveld. In de app vangt de menubalk (Wijzig › Zoek) ze eerst
 // en roept dezelfde functies aan; dit is voor als het menu er niet is (de browsertest).
 document.addEventListener("keydown", e => {
   if (!(e.metaKey || e.ctrlKey) || !$("makeBack").hidden) return;
-  if (e.code === "KeyF" && !e.altKey) { e.preventDefault(); e.stopPropagation(); openFind(); }
+  if (e.code === "KeyF") { e.preventDefault(); e.stopPropagation(); openFind(e.altKey); }
   else if (e.code === "KeyG") { e.preventDefault(); e.stopPropagation(); findStep(e.shiftKey ? -1 : 1); }
 }, true);
 
@@ -1707,8 +1753,10 @@ async function start() {
   $("back").textContent = T.back; $("keys").textContent = T.keys; $("keys").parentElement.title = T.keys;
   $("undo").title = T.undo; $("undo").setAttribute("aria-label", T.undo); $("redo").title = T.redo; $("redo").setAttribute("aria-label", T.redo);
   $("prev").setAttribute("aria-label", T.prev); $("next").setAttribute("aria-label", T.next);
-  for (const [id, key] of [["findBtn", "find"], ["findPrev", "findPrev"], ["findNext", "findNext"], ["findClose", "findClose"]]) { $(id).title = T[key]; $(id).setAttribute("aria-label", T[key]); }
+  for (const [id, key] of [["findBtn", "find"], ["findPrev", "findPrev"], ["findNext", "findNext"], ["findClose", "findClose"], ["findMore", "findMore"]]) { $(id).title = T[key]; $(id).setAttribute("aria-label", T[key]); }
   $("findIn").placeholder = T.findPh; $("findIn").setAttribute("aria-label", T.findPh); $("findCaseL").textContent = T.findCase; $("findWholeL").textContent = T.findWhole;
+  $("replIn").placeholder = T.replPh; $("replIn").setAttribute("aria-label", T.replPh);
+  $("replOne").textContent = T.replOne; $("replOne").title = T.replOneHint; $("replAll").textContent = T.replAll; $("replAll").title = T.replAllHint;
   $("splitBtn").innerHTML = `${T.split}<kbd>S</kbd>`; $("mergeBtn").innerHTML = `${T.merge}<kbd>M</kbd>`; $("newBtn").innerHTML = `${T.newBlock}<kbd>N</kbd>`;
   $("splitBtn").title = `${T.split} (S)`; $("mergeBtn").title = `${T.merge} (M)`; $("newBtn").title = `${T.newBlock} (N)`;
   $("hearLabel").textContent = T.hear; $("zoomLabel").textContent = T.zoom; $("note").textContent = T.note;
