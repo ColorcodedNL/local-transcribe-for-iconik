@@ -192,7 +192,7 @@ with sync_playwright() as p:
         page.wait_for_selector("#addRow.done", timeout=5000)
         check("Voeg toe: de regel staat in de correctielijst, met de opties van de balk",
               [(e.wrong, e.right, e.case, e.whole) for e in serve.words.rules()] == [("kafee", "Café", False, True)], serve.words.rules())
-        check("Voeg toe: de balk zegt waar", "Instellingen › Woorden" in page.inner_text("#addAsk") and not page.is_visible("#addWord"))
+        check("Voeg toe: de balk zegt waar", "staat in de correctielijst" in page.inner_text("#addAsk") and not page.is_visible("#addWord"))
         page.click("#undo")
         check("ongedaan maken zet alles in één keer terug", ev("blocks[0].words[4].text") == "Kafee" and ev("blocks[1].words[1].text") == "Kafee,")
 
@@ -243,6 +243,37 @@ with sync_playwright() as p:
         }""", cases)
         for case, (text, n) in zip(cases, got):
             check(f"tabel in Refine: {case['name']}", text == case["expect"] and n == case["count"], f"{text!r} {n}")
+
+        # 16. De correctielijst op een transcript dat er al was: eerst tellen, dan in één ongedaan-stap.
+        import re as _re
+        for e in serve.words.rules():
+            serve.words.delete(e.id)
+        page.keyboard.press("Escape")
+        page.keyboard.press(f"{MOD}+f")
+        page.click("#listBtn")
+        page.wait_for_selector("#listRow:not([hidden])", timeout=5000)
+        check("lijst leeg: dat staat er", "leeg" in page.inner_text("#listAsk") and not page.is_visible("#listGo"), page.inner_text("#listAsk"))
+        shown = ev("blocks.map(b => b.display)")
+        expect = sum(len(_re.findall(r"(?<!\w)vandaag(?!\w)", t, _re.I)) + len(_re.findall(r"(?<!\w)naar(?!\w)", t, _re.I)) for t in shown)
+        serve.words.save({"wrong": "vandaag", "right": "morgen"})
+        serve.words.save({"wrong": "naar", "right": "richting"})
+        serve.words.save({"wrong": "komtnietvoor", "right": "x"})
+        page.click("#listBtn")
+        page.wait_for_selector("#listGo:visible", timeout=5000)
+        check("lijst: eerst tellen, nog niets veranderd", page.inner_text("#listAsk").startswith(f"{expect} woorden te vervangen (2 regels)")
+              and ev("blocks.map(b => b.display)") == shown and expect >= 2, (page.inner_text("#listAsk"), expect))
+        steps = ev("history.length")
+        page.click("#listGo")
+        after = ev("blocks.map(b => b.display)")
+        check("lijst toegepast", not any(_re.search(r"(?<!\w)(vandaag|naar)(?!\w)", t, _re.I) for t in after)
+              and any("morgen" in t for t in after) and page.inner_text("#listAsk").startswith(f"{expect} vervangen"), after)
+        check("lijst: één ongedaan-stap", ev("history.length") == steps + 1)
+        page.click("#undo")
+        check("ongedaan maken zet de lijst in één keer terug", ev("blocks.map(b => b.display)") == shown)
+        page.click("#listBtn")
+        page.wait_for_selector("#listGo:visible", timeout=5000)
+        page.click("#listNo")
+        check("annuleren: de regel is weg, niets veranderd", not page.is_visible("#listRow") and ev("blocks.map(b => b.display)") == shown)
     finally:
         browser.close()
 
