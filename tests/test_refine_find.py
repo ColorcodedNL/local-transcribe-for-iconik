@@ -186,8 +186,18 @@ with sync_playwright() as p:
               ev("blocks[0].display") == "We rijden vandaag naar Univé in Zwolle." and ev("blocks[1].display").startswith("Bij Univé, zei je?"), ev("blocks.map(b => b.display)"))
         check("Vervang alles: de balk zegt hoeveel", count() == "2 vervangen" and "done" in page.get_attribute("#findCount", "class"), count())
         check("Vervang alles: één ongedaan-stap", ev("history.length") == steps + 1, ev("history.length"))
+        check("Vervang alles: de vraag om het in de correctielijst te zetten", page.is_visible("#addRow")
+              and page.inner_text("#addAsk").startswith("univee → Univé ook in de correctielijst?"), page.inner_text("#addAsk"))
+        page.click("#addWord")
+        page.wait_for_selector("#addRow.done", timeout=5000)
+        check("Voeg toe: de regel staat in de correctielijst, met de opties van de balk",
+              [(e.wrong, e.right, e.case, e.whole) for e in serve.words.rules()] == [("univee", "Univé", False, True)], serve.words.rules())
+        check("Voeg toe: de balk zegt waar", "Instellingen › Woorden" in page.inner_text("#addAsk") and not page.is_visible("#addWord"))
         page.click("#undo")
         check("ongedaan maken zet alles in één keer terug", ev("blocks[0].words[4].text") == "Univee" and ev("blocks[1].words[1].text") == "Univee,")
+
+        page.click("#findIn"); page.keyboard.press("End"); page.keyboard.type("x"); page.keyboard.press("Backspace")
+        check("anders zoeken: de vraag is weg", not page.is_visible("#addRow"))
 
         # 12. Een zin naar één woord: de tijd loopt van het eerste tot het laatste woord.
         uni, vee = ev("blocks[2].words.find(w => w.text === 'uni')"), ev("blocks[2].words.find(w => w.text === 'vee')")
