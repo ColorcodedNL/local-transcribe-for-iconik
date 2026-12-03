@@ -250,6 +250,10 @@ with sync_playwright() as p:
             serve.words.delete(e.id)
         page.keyboard.press("Escape")
         page.keyboard.press(f"{MOD}+f")
+        page.click("#findMore") if page.is_visible("#replRow") else None
+        check("de knop van de correctielijst hoort bij vervangen", not page.is_visible("#listBtn"))
+        page.keyboard.press(f"Alt+{MOD}+f")
+        check("met vervangen erbij: Correctielijst toepassen…", page.inner_text("#listBtn") == "Correctielijst toepassen…")
         page.click("#listBtn")
         page.wait_for_selector("#listRow:not([hidden])", timeout=5000)
         check("lijst leeg: dat staat er", "leeg" in page.inner_text("#listAsk") and not page.is_visible("#listGo"), page.inner_text("#listAsk"))

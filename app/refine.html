@@ -55,7 +55,7 @@ header h1 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -.015e
 .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; background: var(--surface); }
 .sw { width: 10px; height: 10px; border-radius: 2px; flex: none; display: inline-block; }
 #count { padding: 6px 10px; border-bottom: 1px solid var(--line); color: var(--muted); display: flex; gap: 10px; }
-#list { flex: 1; overflow-y: auto; }
+#list { flex: 1; overflow-y: auto; min-height: 96px; }   /* een volle zoekbalk of open regels drukken de lijst nooit weg */
 .blk { display: grid; grid-template-columns: 30px 1fr; gap: 1px 8px; padding: 7px 10px 8px; border-bottom: 1px solid var(--soft); box-shadow: inset 3px 0 0 transparent; }
 .blk.pick { background: var(--pick); box-shadow: inset 3px 0 0 var(--accent); }
 .blk.now .txt { font-weight: 550; }
@@ -138,7 +138,7 @@ header { flex-wrap: wrap; row-gap: 2px; }
 #count .dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; margin-right: 5px; }
 #count button { all: unset; color: var(--accent); margin-left: auto; }
 #count button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-#rules { padding: 8px 10px 9px; border-bottom: 1px solid var(--line); font-size: 12px; }
+#rules { padding: 8px 10px 9px; border-bottom: 1px solid var(--line); font-size: 12px; flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 #rules .foot { margin-top: 8px; color: var(--muted); font-size: 11px; line-height: 1.35; white-space: normal; }
 #setForm .sect, #makeBox .sect { font-size: 11px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 2px 0 6px; }
 #setForm .row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
@@ -184,7 +184,7 @@ header { flex-wrap: wrap; row-gap: 2px; }
 #subMenu hr { border: 0; height: 1px; background: var(--soft); margin: 5px 0; }
 .lane-pick { cursor: default; }
 /* Zoeken: een balk boven de lijst. De treffers kleuren de woorden; de huidige iets sterker. */
-#findBar { padding: 6px 8px 5px 10px; border-bottom: 1px solid var(--line); background: var(--head); display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+#findBar { flex: none; padding: 6px 8px 5px 10px; border-bottom: 1px solid var(--line); background: var(--head); display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
 #findBar .frow { display: flex; align-items: center; gap: 4px; min-width: 0; }
 #findBar input[type=text] { flex: 1; min-width: 0; font: inherit; font-size: 13px; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
              padding: 3px 7px; -webkit-user-select: text; user-select: text; }
@@ -199,9 +199,8 @@ header { flex-wrap: wrap; row-gap: 2px; }
 #listRow { color: var(--muted); gap: 8px; }
 #listRow #listAsk { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #listRow.done #listAsk { color: var(--text); }
-#listBtn { all: unset; color: var(--accent); cursor: default; padding: 1px 2px; border-radius: 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#listBtn:focus-visible { outline: 2px solid var(--accent); }
-#findBar .opts { gap: 9px; color: var(--muted); }
+#listOpen { gap: 8px; }
+#findBar .opts { gap: 14px; color: var(--muted); }
 #findBar .opts label { white-space: nowrap; flex: none; }
 #findBar .opts #findMore { flex: none; white-space: nowrap; }
 #findBar .opts label { display: inline-flex; align-items: center; gap: 5px; }
@@ -315,10 +314,11 @@ header { flex-wrap: wrap; row-gap: 2px; }
         <button class="icon" id="findClose"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13"/></svg></button></div>
       <div class="frow" id="replRow" hidden><input type="text" id="replIn" spellcheck="false" autocomplete="off">
         <button class="btn" id="replOne"></button><button class="btn" id="replAll"></button></div>
+      <div class="frow" id="listOpen" hidden><button class="btn" id="listBtn"></button></div>
       <div class="frow" id="addRow" hidden><span id="addAsk"></span><button class="btn" id="addWord"></button></div>
       <div class="frow" id="listRow" hidden><span id="listAsk"></span><button class="btn primary" id="listGo"></button><button class="btn" id="listNo"></button></div>
       <div class="frow opts"><label><input type="checkbox" id="findCase"> <span id="findCaseL"></span></label><label><input type="checkbox" id="findWhole" checked> <span id="findWholeL"></span></label>
-        <button id="findMore" aria-expanded="false"><svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg><span id="findMoreL"></span></button><button id="listBtn"></button></div>
+        <button id="findMore" aria-expanded="false"><svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg><span id="findMoreL"></span></button></div>
     </div>
     <div id="list"></div>
   </section>
@@ -350,7 +350,7 @@ const TEXT = {
     findMore: "Vervangen (⌥⌘F)", findMoreL: "Vervangen", replPh: "Vervang door", replOne: "Vervang", replAll: "Vervang alles", replOneHint: "Vervang deze en ga naar de volgende (Enter)",
     replAllHint: "Vervang alle treffers in één keer; ⌘Z zet ze in één keer terug", replaced: n => `${n} vervangen`, addAsk: (a, b) => `${a} → ${b || "(weg)"} ook in de correctielijst?`, addAskHint: "Dan gebeurt dit voortaan na elke transcriptie (Instellingen › Woorden).",
     addWord: "Voeg toe", addDone: (a, b) => `${a} → ${b || "(weg)"} staat in de correctielijst.`, addFailed: "Toevoegen lukte niet.",
-    listBtn: "Woorden…", listBtnHint: "De correctielijst (Instellingen › Woorden) op dit transcript toepassen",
+    listBtn: "Correctielijst toepassen…", listBtnHint: "De woorden uit Instellingen › Woorden ook op dit transcript vervangen; eerst zie je hoeveel",
     listAsk: (n, r) => `${n} ${n === 1 ? "woord" : "woorden"} te vervangen (${r} ${r === 1 ? "regel" : "regels"})`,
     listNone: "Niets uit de correctielijst gevonden.", listEmpty: "De correctielijst is leeg (Instellingen › Woorden).",
     listGo: "Toepassen", listNo: "Annuleer", listDone: n => `${n} vervangen; ⌘Z zet het terug`, listFailed: "De correctielijst is niet te lezen.", discard: "Wijzigingen weggooien", discardSure: "Zeker weten? Klik nogmaals",
@@ -422,7 +422,7 @@ const TEXT = {
     findMore: "Replace (⌥⌘F)", findMoreL: "Replace", replPh: "Replace with", replOne: "Replace", replAll: "Replace all", replOneHint: "Replace this one and go to the next (Enter)",
     replAllHint: "Replace every match at once; ⌘Z undoes them at once", replaced: n => `${n} replaced`, addAsk: (a, b) => `Add ${a} → ${b || "(removed)"} to the correction list?`, addAskHint: "Then this happens after every transcription (Settings › Words).",
     addWord: "Add", addDone: (a, b) => `${a} → ${b || "(removed)"} is in the correction list.`, addFailed: "Adding failed.",
-    listBtn: "Words…", listBtnHint: "Apply the correction list (Settings › Words) to this transcript",
+    listBtn: "Apply correction list…", listBtnHint: "Replace the words from Settings › Words in this transcript too; you see how many first",
     listAsk: (n, r) => `${n} ${n === 1 ? "word" : "words"} to replace (${r} ${r === 1 ? "rule" : "rules"})`,
     listNone: "Nothing from the correction list found.", listEmpty: "The correction list is empty (Settings › Words).",
     listGo: "Apply", listNo: "Cancel", listDone: n => `${n} replaced; ⌘Z undoes it`, listFailed: "The correction list cannot be read.", discard: "Discard changes", discardSure: "Are you sure? Click again",
@@ -774,7 +774,7 @@ function openFind(repl) {
   field.focus(); field.select();
   if ($("findIn").value.trim()) findFromHere(); else { findScan(); paintFind(); }
 }
-function showReplace(on) { $("replRow").hidden = !on; $("findMore").setAttribute("aria-expanded", String(on)); }
+function showReplace(on) { $("replRow").hidden = $("listOpen").hidden = !on; if (!on) closeList(); $("findMore").setAttribute("aria-expanded", String(on)); }
 function closeFind() {
   offerWord(null); closeList();
   finder.open = false; finder.hits = []; finder.cur = -1;
