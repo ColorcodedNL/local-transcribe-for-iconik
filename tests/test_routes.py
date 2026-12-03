@@ -73,6 +73,8 @@ EXPECTED = {
     "/transcribe": (W, False, False, "link"),
     "/refine": (W, True, False, "window"), "/refine/originals": (W, True, False, "window"),
     "/refine/originals/clear": (P, True, True, "window"), "/refine/originals/remove": (P, True, True, "window"),
+    "/words": (W, True, False, "window"),
+    **{f"/words/{a}": (P, True, True, "window") for a in ("save", "delete", "import", "export", "folder")},
     "/refine/view": (W, True, False, "window"), "/refine/chunk": (W, True, False, "window"),
     "/refine/waves": (W, True, False, "window"), "/refine/draft": (P, True, True, "window"),
     "/refine/discard": (P, True, True, "window"), "/refine/save": (P, True, True, "window"),
@@ -155,7 +157,7 @@ answers = {p: (ask("POST", with_asset(p)), ask("POST", with_asset(p), session=Fa
                ask("GET", with_asset(p)), ask("GET", with_asset(p), header=False)) for p in protected}
 check("beschermd: POST met sessie en header werkt", all(a[0] == 200 for a in answers.values()),
       {p: a[0] for p, a in answers.items() if a[0] != 200})
-check("mappen kiezen: de test opent geen echt venster van macOS", len(asked_folder) == 2, asked_folder)
+check("mappen kiezen: de test opent geen echt venster van macOS", len(asked_folder) == 3, asked_folder)
 check("beschermd: zonder sessie 403", all(a[1] == 403 for a in answers.values()))
 check("beschermd: zonder header 403", all(a[2] == 403 for a in answers.values()))
 check("beschermd: GET met header 405, zonder header 403", all(a[3] == 405 and a[4] == 403 for a in answers.values()),

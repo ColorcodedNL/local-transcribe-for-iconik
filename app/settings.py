@@ -156,6 +156,12 @@ _SCHEMA = [
       ("De regels en keuzes van de vorige keer; refine.py controleert ze.",
        "The rules and choices of last time; refine.py checks them."),
       flat="subtitles", advanced=True),
+    S("refine.words_folder", "text", "", ("Gedeelde map voor de correctielijst", "Shared folder for the correction list"),
+      ("Leeg: de lijst staat alleen op deze Mac. Met een map (Nextcloud, iCloud Drive, een netwerkschijf) staat hij "
+       "daar als local-transcribe-words.json en hebben alle Macs die dezelfde map kiezen dezelfde lijst.",
+       "Empty: the list is only on this Mac. With a folder (Nextcloud, iCloud Drive, a network drive) it is kept "
+       "there as local-transcribe-words.json and every Mac that picks the same folder has the same list."),
+      max_length=1024),
 
 ]
 SCHEMA = {s.key: s for s in _SCHEMA}

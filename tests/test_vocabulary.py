@@ -4,7 +4,9 @@ tabel tests/replace_cases.json), en de woordtiming na een vervanging.
 Draaien: uv run --no-project python -B tests/test_vocabulary.py
 """
 import json
+import os
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, "app")
@@ -66,6 +68,89 @@ check("een lege regel doet niets", vocabulary.apply(doc, [vocabulary.Entry("  ",
 seg = model.Segment(0, 1000, "1", [], "Welkom bij Univee")
 vocabulary.apply_segment(seg, [vocabulary.Entry("Univee", "Univé")])
 check("segment met alleen tekst", seg.text == "Welkom bij Univé" and not seg.words, seg.text)
+
+# 5. Opslag: twee Macs met elk een eigen kopie en één gedeelde map.
+tmp = Path(tempfile.mkdtemp())
+shared = tmp / "Nextcloud"
+shared.mkdir()
+folder = {"a": str(shared), "b": str(shared)}
+mac_a = vocabulary.Store(tmp / "a" / "words.json", lambda: folder["a"], lambda: "Mac A")
+mac_b = vocabulary.Store(tmp / "b" / "words.json", lambda: folder["b"], lambda: "Mac B")
+uni = mac_a.save({"wrong": " Univee ", "right": "Univé"})
+check("opslaan: spaties weg, status gedeeld", uni.wrong == "Univee" and mac_a.status == "shared", (uni, mac_a.status))
+check("het gedeelde bestand staat er", (shared / vocabulary.SHARED_NAME).is_file())
+check("Mac B ziet de regel", [e.right for e in mac_b.rules()] == ["Univé"], mac_b.rules())
+again = mac_b.save({"wrong": "univee", "right": "Univé!"})
+check("dezelfde fout-kant verandert de bestaande regel", again.id == uni.id and len(mac_a.rules()) == 1
+      and mac_a.rules()[0].right == "Univé!" and mac_a.rules()[0].by == "Mac B", mac_a.rules())
+check("een lege fout-kant wordt geweigerd", mac_a.save({"wrong": "  ", "right": "x"}) is None)
+check("te lang wordt geweigerd", mac_a.save({"wrong": "x" * 201, "right": "y"}) is None)
+
+# Tegelijk: de map is even weg op Mac B, beide Macs veranderen iets.
+folder["b"] = str(tmp / "weg")
+mac_b.save({"wrong": "Unick", "right": "Univé"})
+check("map niet te bereiken: offline, lokaal bewaard", mac_b.status == "offline" and len(mac_b.rules()) == 2, mac_b.status)
+mac_a.save({"wrong": "panenka", "right": "Panenka", "case": True})
+check("Mac A weet nog niets van Unick", sorted(e.wrong.casefold() for e in mac_a.rules()) == ["panenka", "univee"], mac_a.rules())
+folder["b"] = str(shared)
+check("terug: samengevoegd, niets kwijt", sorted(e.wrong.casefold() for e in mac_b.rules()) == ["panenka", "unick", "univee"], mac_b.rules())
+check("en Mac A krijgt Unick", sorted(e.wrong.casefold() for e in mac_a.rules()) == ["panenka", "unick", "univee"], mac_a.rules())
+
+# Verwijderen laat een grafsteen achter die de andere Mac overneemt, ook als die de regel nog had.
+check("verwijderen", mac_a.delete(uni.id) and not mac_a.delete("bestaat-niet"))
+check("Mac B neemt het verwijderen over", "univee" not in [e.wrong.casefold() for e in mac_b.rules()], mac_b.rules())
+stones = [e for e in mac_b.entries() if e.deleted]
+check("de grafsteen blijft in het bestand", [e.id for e in stones] == [uni.id], stones)
+old = vocabulary.Entry("oud", "x", id="oud", modified=vocabulary.now_ms() - 200 * 86400000, deleted=True)
+check("een oude grafsteen valt weg", vocabulary.merge([old]) == [])
+
+# De nieuwste wint, bij gelijke tijd een vaste keuze.
+t = vocabulary.now_ms()
+a = vocabulary.Entry("x", "a", id="1", modified=t, by="A")
+b = vocabulary.Entry("x", "b", id="1", modified=t + 10, by="B")
+check("de nieuwste wint, in welke volgorde ook", vocabulary.merge([a], [b])[0].right == "b" == vocabulary.merge([b], [a])[0].right)
+c = vocabulary.Entry("x", "c", id="1", modified=t + 10, by="B", deleted=True)
+check("gelijke tijd: de grafsteen wint", vocabulary.merge([b], [c])[0].deleted and vocabulary.merge([c], [b])[0].deleted)
+
+# Volgorde van toepassen: de langste fout-kant eerst, op elke Mac hetzelfde.
+rules = vocabulary.active([vocabulary.Entry("vee", "VEE"), vocabulary.Entry("uni vee", "Univé")])
+check("langste eerst", [r.wrong for r in rules] == ["uni vee", "vee"])
+check("zo wordt 'uni vee' niet eerst 'uni VEE'", vocabulary.replace_text("bij uni vee", rules) == ("bij Univé", 1))
+
+# Een kapot gedeeld bestand wordt niet overschreven.
+(shared / vocabulary.SHARED_NAME).write_text("{half", encoding="utf-8")
+mac_a.save({"wrong": "Ikonik", "right": "Iconik"})
+check("kapot gedeeld bestand: blijft staan", mac_a.status == "unreadable"
+      and (shared / vocabulary.SHARED_NAME).read_text(encoding="utf-8") == "{half", mac_a.status)
+check("en de regel staat wel lokaal", "Ikonik" in [e.wrong for e in mac_a.rules()])
+(shared / vocabulary.SHARED_NAME).write_text(json.dumps({"format": "iets anders", "entries": []}), encoding="utf-8")
+mac_a.rules()
+check("een ander soort bestand ook niet", mac_a.status == "unreadable")
+os.unlink(shared / vocabulary.SHARED_NAME)
+mac_a.rules()
+check("weg: opnieuw geschreven", mac_a.status == "shared" and (shared / vocabulary.SHARED_NAME).is_file())
+check("geen tijdelijke bestanden achtergebleven", not [p for p in shared.iterdir() if p.name.startswith(".words-")])
+folder["a"] = ""
+mac_a.rules()
+check("zonder map: alleen lokaal", mac_a.status == "local")
+
+# 6. CSV heen en terug, en wat Excel in het Nederlands maakt.
+text = vocabulary.to_csv(mac_a.entries())
+check("csv met kopregel", text.startswith("wrong,right,match_case,whole_words\r\n"), text[:60])
+rows, skipped = vocabulary.from_csv(text)
+check("csv terug: dezelfde regels", sorted((r["wrong"], r["right"], r["case"]) for r in rows)
+      == sorted((e.wrong, e.right, e.case) for e in mac_a.rules()) and not skipped, rows)
+rows, skipped = vocabulary.from_csv("\ufefffout;goed\nUnivee;Univé\n\"a; b\";c;ja;nee\nalleen;\n;leeg\nx;y;misschien\n")
+check("puntkomma, BOM, kopregel en vlaggen in het Nederlands",
+      rows == [{"wrong": "Univee", "right": "Univé", "case": False, "whole": True},
+               {"wrong": "a; b", "right": "c", "case": True, "whole": False},
+               {"wrong": "alleen", "right": "", "case": False, "whole": True}] and skipped == [5, 6], (rows, skipped))
+n = mac_b.add_many(rows)
+check("importeren: drie nieuw (Univee was verwijderd)", n == (3, 0, 0), n)
+check("nog eens importeren verandert niets", mac_b.add_many(rows) == (0, 0, 3))
+rows[2]["right"] = "slechts"
+check("één regel anders: veranderd", mac_b.add_many(rows) == (0, 1, 2)
+      and [e.right for e in mac_b.rules() if e.wrong == "alleen"] == ["slechts"])
 
 print("ALLES OK" if not fails else f"{fails} FOUT")
 sys.exit(1 if fails else 0)

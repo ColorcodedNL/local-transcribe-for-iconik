@@ -42,6 +42,7 @@ import jobs as job_list
 import local_files
 import transcribe
 import updater
+import vocabulary
 import worker as remote
 from transcribe import Problem
 
@@ -2273,6 +2274,92 @@ def _refine_originals(h, r):   # de lijst in Instellingen
 def _refine_originals_clear(h, r):
     refine.clear_originals()
     return _ok(h)
+
+
+# --- de correctielijst (Instellingen › Woorden) ---
+
+words = vocabulary.Store(transcribe.SUPPORT_DIR / "words.json", lambda: setting.get("refine.words_folder"),
+                         system.computer_name)
+
+
+def words_state():
+    entries = words.entries()
+    return {"entries": [vocabulary.to_dict(e) for e in vocabulary.active(entries)],
+            "folder": setting.get("refine.words_folder"), "status": words.status}
+
+
+def json_body(r, limit=65536):
+    """De inhoud als JSON-object, of None (te groot of geen object)."""
+    if r.size > limit:
+        return None
+    try:
+        data = json.loads(r.body() or b"{}")
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+@route("/words", errors="json")
+def _words(h, r):
+    return h.reply_json(words_state())
+
+
+@route("/words/save", protected=True, errors="json")
+def _words_save(h, r):
+    data = json_body(r)
+    entry = words.save(data) if data is not None else None
+    if entry is None:
+        return h.reply_json({"ok": False, "error": "entry"})
+    return h.reply_json({"ok": True, "entry": vocabulary.to_dict(entry), **words_state()})
+
+
+@route("/words/delete", protected=True, errors="json")
+def _words_delete(h, r):
+    data = json_body(r) or {}
+    found = isinstance(data.get("id"), str) and words.delete(data["id"])
+    return h.reply_json({"ok": bool(found), **words_state()})
+
+
+@route("/words/import", protected=True, errors="json")
+def _words_import(h, r):
+    # De pagina leest het CSV-bestand zelf (een bestandskiezer in het venster) en stuurt de tekst.
+    data = json_body(r, limit=4 * 1024 * 1024)
+    if data is None or not isinstance(data.get("csv"), str):
+        return h.reply_json({"ok": False, "error": "csv"})
+    rows, skipped = vocabulary.from_csv(data["csv"])
+    added, changed, same = words.add_many(rows)
+    return h.reply_json({"ok": True, "added": added, "changed": changed, "same": same, "skipped": skipped[:20],
+                         "skipped_count": len(skipped), **words_state()})
+
+
+@route("/words/export", protected=True, errors="json")
+def _words_export(h, r):
+    name = transcribe.L("correctielijst.csv", "correction-list.csv")
+    path = save_hook(str(Path.home() / "Desktop"), name) if save_hook else None
+    if not path:
+        return h.reply_json({"ok": False, "cancelled": True})
+    try:
+        Path(path).write_text(vocabulary.to_csv(words.entries()), encoding="utf-8-sig")
+    except OSError as error:
+        return h.reply_json({"ok": False, "error": "write", "detail": str(error)})
+    return h.reply_json({"ok": True, "path": path})
+
+
+@route("/words/folder", protected=True, errors="json")
+def _words_folder(h, r):
+    # Deel de lijst via een map…: een map kiezen; met {"clear": true} weer alleen op deze Mac. Kiezen voegt
+    # meteen samen: de regels van deze Mac gaan de map in, die uit de map komen hierheen.
+    data = json_body(r) or {}
+    if data.get("clear") is True:
+        setting.put("refine.words_folder", "")
+        return h.reply_json({"ok": True, **words_state()})
+    chosen = ask_folder(transcribe.L("Kies de gedeelde map voor de correctielijst",
+                                     "Choose the shared folder for the correction list"),
+                        setting.get("refine.words_folder") or None)
+    if not chosen:
+        return h.reply_json({"ok": False, "cancelled": True})
+    setting.put("refine.words_folder", chosen)
+    return h.reply_json({"ok": True, **words_state()})
 
 
 def refine_route(path, methods=("GET",), limit=0):
