@@ -144,6 +144,14 @@ with sync_playwright() as p:
         page.keyboard.press("-")
         check("-: uitzoomen", ev("span") > span0 and ev("+$('zoom').value") == z0 - 100, f"{ev('span')} {span0}")
         page.keyboard.press("+")
+        z1, start1 = ev("+$('zoom').value"), ev("viewStart")
+        page.keyboard.press("Backslash")
+        check("\\: het hele bestand in beeld", ev("+$('zoom').value") == 0 and ev("viewStart") == 0 and ev("span") >= ev("dur"), f"{ev('span')} {ev('dur')}")
+        page.keyboard.press("Backslash")
+        check("\\ nog een keer: terug naar de zoom van daarvoor", ev("+$('zoom').value") == z1 and abs(ev("viewStart") - start1) < 1e-6)
+        page.keyboard.press("Shift+Z")
+        check("⇧Z doet hetzelfde", ev("+$('zoom').value") == 0)
+        page.keyboard.press("Shift+Z")
         ev("seek(0)")
 
         # 2. + Ondertitels: het maakvenster met regels, inpassen, bewaren en de telling.
