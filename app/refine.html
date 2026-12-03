@@ -358,7 +358,7 @@ const TEXT = {
     restart: "Herstart de app.", saving: "Bewaren...", saveFail: e => `Concept bewaren lukte niet: ${e}`, draftFrom: t => `Concept van ${t} geopend`,
     speakerWord: "Spreker", addSpeaker: "+ Spreker", rename: "Klik om de naam te wijzigen",
     selected: (n, who) => `${n} ${n === 1 ? "woord" : "woorden"} geselecteerd · nu bij ${who}`, wholeBlock: who => `Hele blok · nu bij ${who}`,
-    assignTo: "Toewijzen aan", current: "huidig", newSpeaker: "Nieuwe spreker", editText: "Tekst bewerken", editHint: "Enter splitst · Backspace aan het begin voegt samen · ⌘Enter bewaart · Esc annuleert",
+    assignTo: "Toewijzen aan", current: "huidig", newSpeaker: "Nieuwe spreker", editText: "Tekst bewerken", addToList: w => `„${w}” aan de correctielijst toevoegen…`, editHint: "Enter splitst · Backspace aan het begin voegt samen · ⌘Enter bewaart · Esc annuleert",
     deleteBlock: "Blok verwijderen",
     split: "Splitsen", merge: "Samenvoegen", newBlock: "Nieuw blok",
     noSplit: "Splitsen kan alleen tussen twee woorden van het blok onder de afspeelkop.", noMerge: "Kies eerst een blok met een blok erna.",
@@ -430,7 +430,7 @@ const TEXT = {
     restart: "Restart the app.", saving: "Saving...", saveFail: e => `Saving the draft failed: ${e}`, draftFrom: t => `Draft from ${t} opened`,
     speakerWord: "Speaker", addSpeaker: "+ Speaker", rename: "Click to change the name",
     selected: (n, who) => `${n} ${n === 1 ? "word" : "words"} selected · now with ${who}`, wholeBlock: who => `Whole block · now with ${who}`,
-    assignTo: "Assign to", current: "current", newSpeaker: "New speaker", editText: "Edit text", editHint: "Enter splits · Backspace at the start merges · ⌘Enter keeps · Esc cancels",
+    assignTo: "Assign to", current: "current", newSpeaker: "New speaker", editText: "Edit text", addToList: w => `Add “${w}” to the correction list…`, editHint: "Enter splits · Backspace at the start merges · ⌘Enter keeps · Esc cancels",
     deleteBlock: "Delete block",
     split: "Split", merge: "Merge", newBlock: "New block",
     noSplit: "Splitting only works between two words of the block under the playhead.", noMerge: "Pick a block that has a block after it first.",
@@ -836,11 +836,27 @@ function offerWord(rule) {
   offered = rule;
   $("addRow").hidden = !rule; $("addRow").classList.remove("done");
   if (!rule) return;
-  $("addAsk").textContent = T.addAsk(rule.wrong, rule.right); $("addAsk").title = $("addAsk").textContent + " " + T.addAskHint;
-  $("addWord").hidden = false; $("addWord").disabled = false;
+  if (rule.live) rule.right = $("replIn").value.replace(/\s+/g, " ").trim();
+  $("addAsk").textContent = T.addAsk(rule.wrong, rule.live && !rule.right ? "…" : rule.right); $("addAsk").title = $("addAsk").textContent + " " + T.addAskHint;
+  $("addWord").hidden = false; $("addWord").disabled = !!rule.live && !rule.right;
 }
+// Rechtsklik › Toevoegen aan de correctielijst…: de balk met vervangen open, de fout-kant ingevuld; de goede schrijfwijze
+// typ je in het vervangveld en de regel eronder volgt mee. Voeg toe zet hem in de lijst, Vervang alles past hem ook hier toe.
+function addFromText(text) {
+  const wrong = String(text || "").replace(/\s+/g, " ").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+  if (!wrong) return;
+  window.getSelection().removeAllRanges();
+  openFind(true);
+  $("findIn").value = wrong; $("replIn").value = "";
+  finder.note = ""; findFromHere();
+  closeList();
+  offerWord({wrong, right: "", case: $("findCase").checked, whole: $("findWhole").checked, live: true});
+  $("replIn").focus();
+}
+$("replIn").addEventListener("input", () => { if (offered && offered.live) offerWord(offered); });
 async function addWord() {
   if (!offered) return;
+  if (offered.live) offered = {wrong: offered.wrong, right: $("replIn").value.replace(/\s+/g, " ").trim(), case: $("findCase").checked, whole: $("findWhole").checked};
   $("addWord").disabled = true;
   const r = await fetch("/words/save", {method: "POST", headers: HEADERS, body: JSON.stringify(offered)}).then(x => x.json()).catch(() => ({ok: false}));
   $("addAsk").textContent = r.ok ? T.addDone(offered.wrong, offered.right) : T.addFailed;
@@ -1837,13 +1853,18 @@ function assign(i, from, to, speaker) {
     assign.keep = mid;
   }, () => assign.keep);
 }
-function openMenu(x, y, i, range) {
+function openMenu(x, y, i, range, word) {
+  // De woorden voor de correctielijst: de selectie, anders het woord onder de muis (zonder leestekens eromheen).
+  const ws = blocks[i].words, wordText = (range && ws.length ? ws.slice(range[0], range[1] + 1).map(w => w.text).join(" ") : (word || ""))
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
   const b = blocks[i], cur = speakerOf[b.speaker]?.name || b.speaker, menu = $("menu");
   const head = range ? T.selected(range[1] - range[0] + 1, esc(cur)) : T.wholeBlock(esc(cur));
   menu.innerHTML = `<div class="h">${head}</div><div class="h" style="font-weight:600;padding-top:0">${T.assignTo}</div>`
     + speakers.map(s => `<button data-to="${esc(s.id)}"><i class="sw" style="background:${speakerOf[s.id].color}"></i>${esc(s.name)}${s.id === b.speaker ? `<span class="cur">${T.current}</span>` : ""}</button>`).join("")
     + (mode === "transcript" ? `<button data-to="new"><i class="sw" style="border:1px dashed var(--muted)"></i>${T.newSpeaker}</button>` : "") + "<hr>"
-    + `<button data-act="edit">${T.editText}</button><button data-act="delete">${T.deleteBlock}</button>`;
+    + `<button data-act="edit">${T.editText}</button>`
+    + (wordText ? `<button data-act="word">${esc(T.addToList(wordText))}</button>` : "")
+    + `<button data-act="delete">${T.deleteBlock}</button>`;
   menu.hidden = false;
   const w = menu.offsetWidth, h = menu.offsetHeight;
   menu.style.left = Math.min(x, innerWidth - w - 8) + "px"; menu.style.top = Math.min(y, innerHeight - h - 8) + "px";
@@ -1852,6 +1873,7 @@ function openMenu(x, y, i, range) {
     closeMenu();
     if (btn.dataset.to) { assign.keep = null; assign(i, range ? range[0] : null, range ? range[1] : null, btn.dataset.to); }
     else if (btn.dataset.act === "edit") startEdit(i);
+    else if (btn.dataset.act === "word") addFromText(wordText);
     else if (btn.dataset.act === "delete") change(() => { blocks.splice(i, 1); });
   };
   (menu.querySelector(`button[data-to]:not([data-to="${CSS.escape(b.speaker)}"])`) || menu.querySelector("button"))?.focus();
@@ -1868,8 +1890,8 @@ $("list").addEventListener("mousedown", e => {
 });
 $("list").addEventListener("contextmenu", e => {
   const el = e.target.closest(".blk"); if (!el || e.target.closest("[contenteditable]")) return;
-  e.preventDefault(); const i = +el.dataset.i;
-  openMenu(e.clientX, e.clientY, i, ctxRange); ctxRange = null;
+  e.preventDefault(); const i = +el.dataset.i, w = e.target.closest(".w");
+  openMenu(e.clientX, e.clientY, i, ctxRange, w && blocks[i].words[+w.dataset.w]?.text); ctxRange = null;
 });
 cv.addEventListener("contextmenu", e => {
   const r = cv.getBoundingClientRect(), tops = laneTops(), y = e.clientY - r.top;

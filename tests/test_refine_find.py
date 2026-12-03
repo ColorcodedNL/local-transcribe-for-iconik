@@ -278,6 +278,23 @@ with sync_playwright() as p:
         page.wait_for_selector("#listGo:visible", timeout=5000)
         page.click("#listNo")
         check("annuleren: de regel is weg, niets veranderd", not page.is_visible("#listRow") and ev("blocks.map(b => b.display)") == shown)
+
+        # 17. Rechtsklik op een woord › aan de correctielijst toevoegen: de balk opent met het woord zonder leesteken.
+        page.keyboard.press("Escape")
+        page.locator("#list .w", has_text="straks.").first.click(button="right")
+        item = page.locator('#menu button[data-act="word"]')
+        check("rechtsklik: toevoegen aan de correctielijst in het menu", item.inner_text() == "„straks” aan de correctielijst toevoegen…", item.inner_text())
+        item.click()
+        check("de balk opent met het woord, de cursor in het vervangveld", page.input_value("#findIn") == "straks"
+              and ev("document.activeElement.id") == "replIn" and page.is_visible("#addRow") and page.is_disabled("#addWord"),
+              (page.input_value("#findIn"), ev("document.activeElement.id")))
+        page.keyboard.type("later")
+        check("de regel volgt het vervangveld", page.inner_text("#addAsk").startswith("straks → later") and page.is_enabled("#addWord"), page.inner_text("#addAsk"))
+        shown = ev("blocks.map(b => b.display)")
+        page.click("#addWord")
+        page.wait_for_selector("#addRow.done", timeout=5000)
+        check("toegevoegd aan de lijst, het transcript zelf niet veranderd",
+              ("straks", "later") in [(e.wrong, e.right) for e in serve.words.rules()] and ev("blocks.map(b => b.display)") == shown)
     finally:
         browser.close()
 
