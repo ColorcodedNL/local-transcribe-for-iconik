@@ -132,6 +132,18 @@ with sync_playwright() as p:
         page.keyboard.press("Shift+ArrowLeft")
         check("⇧←: een seconde terug", abs(ev("now()") - (round(2.013 * f) - 1) / f) < 1e-6, ev("now()"))
         check("de sneltoetsen staan eronder", "frame" in page.locator("#keys").inner_text(), page.locator("#keys").inner_text())
+        # 1c. + en -: zoomen rond de afspeelkop, die op zijn plek blijft.
+        ev("seek(20)")
+        span0, z0 = ev("span"), ev("+$('zoom').value")
+        frac0 = ev("(now() - viewStart) / span")
+        page.keyboard.press("+")
+        check("+: inzoomen", ev("span") < span0 and ev("+$('zoom').value") == z0 + 100, f"{ev('span')} {span0}")
+        check("+: de afspeelkop blijft op zijn plek in beeld", abs(ev("(now() - viewStart) / span") - frac0) < 0.01 or not (0 <= frac0 <= 1),
+              f"{ev('(now() - viewStart) / span')} {frac0}")
+        page.keyboard.press("-")
+        page.keyboard.press("-")
+        check("-: uitzoomen", ev("span") > span0 and ev("+$('zoom').value") == z0 - 100, f"{ev('span')} {span0}")
+        page.keyboard.press("+")
         ev("seek(0)")
 
         # 2. + Ondertitels: het maakvenster met regels, inpassen, bewaren en de telling.
