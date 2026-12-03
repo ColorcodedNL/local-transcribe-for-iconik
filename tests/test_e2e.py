@@ -609,7 +609,7 @@ with sync_playwright() as p:
         for job in serve.jobs:
             job.set(status="klaar")
 
-        # 9. Het venster Instellingen: eigen pagina, vier tabs, de titel volgt de tab, de laatste tab blijft.
+        # 9. Het venster Instellingen: eigen pagina, vijf tabs, de titel volgt de tab, de laatste tab blijft.
         titles, opened = [], []
         serve.title_hook, serve.settings_hook = titles.append, opened.append
         outsider = browser.new_page()
@@ -618,7 +618,7 @@ with sync_playwright() as p:
         check("Instellingen: zonder sessie geen toegang", refused == 403, refused)
         page.goto(BASE + "/settings-window?tab=general")   # eerdere stappen lieten Integraties als laatste tab achter
         page.wait_for_function("document.title === 'Algemeen'", timeout=5000)
-        check("Instellingen: vier tabs", page.get_by_role("tab").count() == 4, page.get_by_role("tab").count())
+        check("Instellingen: vijf tabs", page.get_by_role("tab").count() == 5, page.get_by_role("tab").count())
         page.get_by_role("tab", name="Bestanden").click()
         page.wait_for_function("document.title === 'Bestanden'", timeout=5000)
         page.wait_for_timeout(300)
@@ -775,6 +775,68 @@ with sync_playwright() as p:
         page.get_by_role("button", name="Zeker? Klik nogmaals").click()
         page.get_by_text("Geen originelen van gecorrigeerde transcripten").wait_for(timeout=5000)
         check("originelen: leegmaken werkt (de route ontbrak tot nu)", not remaining.exists())
+
+        # 10b. Woorden (de correctielijst): toevoegen, bewerken, verwijderen en terugzetten, zoeken, CSV, delen via een map.
+        page.get_by_role("tab", name="Woorden").click()
+        words = page.locator('[data-panel="words"]')
+        words.get_by_text("Nog geen woorden").wait_for(timeout=5000)
+        wrong, right = words.get_by_label("Fout, bijvoorbeeld Univee"), words.get_by_label("Goed, bijvoorbeeld Univé")
+        words.get_by_role("button", name="Voeg toe").click()
+        words.get_by_text("Vul een foute schrijfwijze in").wait_for(timeout=5000)
+        check("Woorden: leeg wordt niet bewaard", not serve.words.rules())
+        wrong.fill("Univee"); right.fill("Univé"); right.press("Enter")
+        words.locator("[data-word]", has_text="Univee").wait_for(timeout=5000)
+        check("Woorden: Enter bewaart", [(e.wrong, e.right, e.case, e.whole) for e in serve.words.rules()] == [("Univee", "Univé", False, True)],
+              serve.words.rules())
+        check("Woorden: het veld is weer leeg voor de volgende", wrong.input_value() == "" and wrong.evaluate("e => e === document.activeElement"))
+        wrong.fill("panenka"); right.fill("Panenka"); words.get_by_label("Hoofdlettergevoelig").check()
+        words.get_by_role("button", name="Voeg toe").click()
+        words.locator("[data-word]", has_text="panenka").wait_for(timeout=5000)
+        check("Woorden: hoofdlettergevoelig als label", words.locator("[data-word]", has_text="panenka").locator(".tag").inner_text() == "Aa")
+        words.locator("[data-word]", has_text="Univee").click()
+        check("Woorden: klikken zet de regel in de velden", wrong.input_value() == "Univee" and right.input_value() == "Univé"
+              and words.get_by_role("button", name="Bewaar").is_visible())
+        right.fill("Univé!"); words.get_by_role("button", name="Bewaar").click()
+        words.locator("[data-word]", has_text="Univé!").wait_for(timeout=5000)
+        check("Woorden: bewerken verandert dezelfde regel", len(serve.words.rules()) == 2
+              and {e.right for e in serve.words.rules()} == {"Univé!", "Panenka"}, serve.words.rules())
+        words.get_by_label("Zoek in de lijst").fill("pan")
+        page.wait_for_timeout(200)
+        check("Woorden: zoeken in de lijst", words.locator("[data-word]").count() == 1 and words.get_by_label("Zoek in de lijst").input_value() == "pan")
+        words.get_by_label("Zoek in de lijst").press("Escape")
+        words.locator("[data-word]", has_text="panenka").click()
+        words.get_by_role("button", name="Verwijder").click()
+        words.get_by_text("panenka → Panenka verwijderd.").wait_for(timeout=5000)
+        check("Woorden: verwijderd", [e.wrong for e in serve.words.rules()] == ["Univee"])
+        words.get_by_role("button", name="Ongedaan maken").click()
+        words.locator("[data-word]", has_text="panenka").wait_for(timeout=5000)
+        check("Woorden: terugzetten na verwijderen", sorted(e.wrong for e in serve.words.rules()) == ["Univee", "panenka"])
+        words.locator("#wFile").set_input_files(files=[{"name": "lijst.csv", "mimeType": "text/csv",
+                                                        "buffer": "fout;goed\nUnick;Univé\nUnivee;Univé!\n;kapot\n".encode()}])
+        words.get_by_text("1 toegevoegd, 1 stonden er al, 1 regels niet te lezen.").wait_for(timeout=5000)
+        check("Woorden: CSV importeren", len(serve.words.rules()) == 3)
+        exported = TMP / "lijst-uit.csv"
+        serve.save_hook = lambda folder, name: str(exported)
+        words.get_by_role("button", name="Exporteer…").click()
+        words.get_by_text("Bewaard als").wait_for(timeout=5000)
+        check("Woorden: CSV exporteren", exported.read_text(encoding="utf-8-sig").splitlines()[0] == "wrong,right,match_case,whole_words"
+              and len(exported.read_text(encoding="utf-8-sig").splitlines()) == 4)
+        serve.save_hook = None
+        shared = TMP / "Gedeeld"
+        shared.mkdir()
+        (shared / "local-transcribe-words.json").write_text(json.dumps({"format": "local-transcribe-words", "version": 1, "entries": [
+            {"id": "andere-mac", "wrong": "Ikonik", "right": "Iconik", "modified": int(time.time() * 1000), "by": "Mac Mini"}]}))
+        serve.system.ask_folder = lambda prompt, start=None: str(shared)
+        words.get_by_role("button", name="Kies een map…").click()
+        words.get_by_text("Gedeeld: de lijst in deze map geldt.").wait_for(timeout=5000)
+        check("Woorden: delen voegt samen met de map", words.locator("[data-word]").count() == 4
+              and "door Mac Mini" in words.locator("[data-word]", has_text="Ikonik").inner_text())
+        on_disk = json.loads((shared / "local-transcribe-words.json").read_text())
+        check("Woorden: en de regels van deze Mac staan in de map", len([e for e in on_disk["entries"] if not e["deleted"]]) == 4, on_disk)
+        words.get_by_role("button", name="Stop met delen").click()
+        words.get_by_text("Alleen op deze Mac.").wait_for(timeout=5000)
+        check("Woorden: stoppen met delen houdt de lijst", app_settings.stored("refine.words_folder") == "" and len(serve.words.rules()) == 4)
+        serve.system.ask_folder = lambda prompt, start=None: asked_folder.append(prompt)
 
         # 11. Instellingen, Integraties: Iconik in de lijst, op afstand en automatisch, uit- en inloggen, − en +.
         # De opdrachten uit stap 5 staan nog in de rij (hier draait geen werker); met iets in de rij weigert de app

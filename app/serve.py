@@ -228,7 +228,7 @@ last_progress = [time.monotonic()]
 UI_FILE = Path(__file__).with_name("ui.html")
 REFINE_FILE = Path(__file__).with_name("refine.html")
 SETTINGS_FILE = Path(__file__).with_name("settings.html")
-SETTINGS_TABS = ("general", "transcription", "files", "integrations")
+SETTINGS_TABS = ("general", "transcription", "files", "words", "integrations")
 
 
 def page_text(file):

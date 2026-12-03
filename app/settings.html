@@ -93,6 +93,19 @@ button.fold span { color: var(--muted); width: 10px; display: inline-block; }
 .sheet input[type=text] { width: 100%; }
 .note { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 10px 14px; margin: 0 0 16px; color: var(--muted); }
 button.link { all: unset; color: var(--accent-text); cursor: pointer; }
+.wedit { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 14px; }
+.wedit input[type=text] { flex: 1 1 110px; min-width: 90px; width: auto; -webkit-user-select: text; user-select: text; }
+.wedit label { display: flex; gap: 5px; align-items: center; color: var(--muted); font-size: 12px; }
+.wlist { max-height: 300px; overflow-y: auto; border-top: 1px solid var(--line-soft); }
+.wrow { display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-top: 1px solid var(--line-soft); }
+.wlist > .wrow:first-child { border-top: 0; }
+.wrow[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.wrow .w { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wrow .arrow { color: var(--muted); }
+.wrow .by { color: var(--muted); font-size: 11px; flex: none; }
+.wtools { display: flex; align-items: center; gap: 8px; padding: 7px 14px; border-top: 1px solid var(--line); }
+.wtools input[type=text] { width: 190px; -webkit-user-select: text; user-select: text; }
+.wtools .grow { flex: 1; }
 .tag { font-size: 11px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
 </style>
 </head>
@@ -107,6 +120,9 @@ button.link { all: unset; color: var(--accent-text); cursor: pointer; }
   <button role="tab" data-tab="files" aria-selected="false">
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
     <span data-t="files"></span></button>
+  <button role="tab" data-tab="words" aria-selected="false">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 17 6.5 7 10 17M4.2 13.5h4.6M13 12h7M17 9l3 3-3 3"/></svg>
+    <span data-t="words"></span></button>
   <button role="tab" data-tab="integrations" aria-selected="false">
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0V7zM12 16v5"/></svg>
     <span data-t="integrations"></span></button>
@@ -115,6 +131,7 @@ button.link { all: unset; color: var(--accent-text); cursor: pointer; }
   <section role="tabpanel" data-panel="general"></section>
   <section role="tabpanel" data-panel="transcription"></section>
   <section role="tabpanel" data-panel="files"></section>
+  <section role="tabpanel" data-panel="words"></section>
   <section role="tabpanel" data-panel="integrations"></section>
 </main>
 <div class="back" id="sheet" hidden></div>
@@ -122,7 +139,21 @@ button.link { all: unset; color: var(--accent-text); cursor: pointer; }
 const LANG = "__LANG__";
 const TEXT = {
   nl: {
-    general: "Algemeen", transcription: "Transcriptie", files: "Bestanden", integrations: "Integraties",
+    general: "Algemeen", transcription: "Transcriptie", files: "Bestanden", words: "Woorden", integrations: "Integraties",
+    wTitle: "Correctielijst", wSub: "Woorden die Whisper steeds verkeerd schrijft, vervangen na elke transcriptie. Dezelfde regels als Zoek en vervang in Refine.",
+    wWrong: "Fout, bijvoorbeeld Univee", wRight: "Goed, bijvoorbeeld Univé", wCase: "Hoofdlettergevoelig", wWhole: "Hele woorden",
+    wAdd: "Voeg toe", wSave: "Bewaar", wNew: "Nieuw", wRemove: "Verwijder", wFilter: "Zoek in de lijst",
+    wEmpty: "Nog geen woorden. Vul hierboven een foute en een goede schrijfwijze in.", wNoMatch: "Niets gevonden.",
+    wCount: n => n === 1 ? "1 woord" : `${n} woorden`, wTagCase: "Aa", wTagCaseL: "hoofdlettergevoelig", wTagPart: "ook in woorden", wTagPartL: "ook midden in een langer woord",
+    wNothing: "(weghalen)", wBy: who => `door ${who}`,
+    wRemoved: (a, b) => `${a} → ${b} verwijderd.`, wUndo: "Ongedaan maken", wBad: "Vul een foute schrijfwijze in (hooguit 200 tekens).",
+    wShare: "Delen", wShareSub: "Kies een map die alle Macs zien (Nextcloud, iCloud Drive, een netwerkschijf). Elke Mac die dezelfde map kiest, heeft dezelfde lijst; veranderingen van twee Macs tegelijk raken niet kwijt.",
+    wFolder: "Gedeelde map", wOnlyHere: "Alleen op deze Mac.", wChoose: "Kies een map…", wOtherFolder: "Andere map…", wStop: "Stop met delen",
+    wStatus: {shared: "Gedeeld: de lijst in deze map geldt.", offline: "De map is nu niet te bereiken. De lijst van deze Mac geldt; bij de volgende keer wordt alles samengevoegd.",
+              unreadable: "Het bestand in deze map is niet te lezen en blijft staan. De lijst van deze Mac geldt.", local: ""},
+    wCsv: "CSV", wCsvHelp: "Om de lijst aan iemand te geven die de gedeelde map niet heeft. Kolommen: fout, goed, hoofdlettergevoelig (0/1), hele woorden (0/1). Komma of puntkomma.",
+    wImport: "Importeer…", wExport: "Exporteer…", wExported: path => `Bewaard als ${path}.`,
+    wImported: (a, c, s, k) => [a && `${a} toegevoegd`, c && `${c} veranderd`, s && `${s} stonden er al`, k && `${k} regels niet te lezen`].filter(Boolean).join(", ") + ".",
     soon: "Volgt in een volgende stap.",
     choices: {"premiere.english": {"en-us": "Amerikaans (en-us)", "en-gb": "Brits (en-gb)"}, "general.app_language": {auto: "Volg macOS", nl: "Nederlands", en: "English"}, "iconik.iconik_language": {"": "Volg de app", nl: "Nederlands", en: "English"},
               "files.transcript_place": {next: "Naast de media", folder: "In één map…"},
@@ -202,7 +233,21 @@ const TEXT = {
     cancel: "Annuleer", removeConfirm: "Verwijder",
   },
   en: {
-    general: "General", transcription: "Transcription", files: "Files", integrations: "Integrations",
+    general: "General", transcription: "Transcription", files: "Files", words: "Words", integrations: "Integrations",
+    wTitle: "Correction list", wSub: "Words Whisper keeps getting wrong, replaced after every transcription. The same rules as Find and replace in Refine.",
+    wWrong: "Wrong, for example Univee", wRight: "Right, for example Univé", wCase: "Match case", wWhole: "Whole words",
+    wAdd: "Add", wSave: "Save", wNew: "New", wRemove: "Remove", wFilter: "Search the list",
+    wEmpty: "No words yet. Fill in a wrong and a right spelling above.", wNoMatch: "Nothing found.",
+    wCount: n => n === 1 ? "1 word" : `${n} words`, wTagCase: "Aa", wTagCaseL: "match case", wTagPart: "inside words too", wTagPartL: "also inside a longer word",
+    wNothing: "(remove)", wBy: who => `by ${who}`,
+    wRemoved: (a, b) => `${a} → ${b} removed.`, wUndo: "Undo", wBad: "Fill in a wrong spelling (200 characters at most).",
+    wShare: "Sharing", wShareSub: "Choose a folder every Mac can see (Nextcloud, iCloud Drive, a network drive). Every Mac that picks the same folder has the same list; changes from two Macs at once are not lost.",
+    wFolder: "Shared folder", wOnlyHere: "Only on this Mac.", wChoose: "Choose a folder…", wOtherFolder: "Other folder…", wStop: "Stop sharing",
+    wStatus: {shared: "Shared: the list in this folder applies.", offline: "The folder cannot be reached right now. This Mac's list applies; everything is merged next time.",
+              unreadable: "The file in this folder cannot be read and is left alone. This Mac's list applies.", local: ""},
+    wCsv: "CSV", wCsvHelp: "To give the list to someone without the shared folder. Columns: wrong, right, match case (0/1), whole words (0/1). Comma or semicolon.",
+    wImport: "Import…", wExport: "Export…", wExported: path => `Saved as ${path}.`,
+    wImported: (a, c, s, k) => [a && `${a} added`, c && `${c} changed`, s && `${s} already there`, k && `${k} lines not readable`].filter(Boolean).join(", ") + ".",
     soon: "Follows in a next step.",
     choices: {"premiere.english": {"en-us": "American (en-us)", "en-gb": "British (en-gb)"}, "general.app_language": {auto: "Follow macOS", nl: "Nederlands", en: "English"}, "iconik.iconik_language": {"": "Follow the app", nl: "Nederlands", en: "English"},
               "files.transcript_place": {next: "Next to the media", folder: "In one folder…"},
@@ -282,7 +327,7 @@ const TEXT = {
     cancel: "Cancel", removeConfirm: "Remove",
   },
 };
-const TABS = ["general", "transcription", "files", "integrations"];
+const TABS = ["general", "transcription", "files", "words", "integrations"];
 const lang = LANG === "nl" ? "nl" : "en";
 const T = TEXT[lang];
 const KEY = "settings.tab";   // de laatste tab; het venster bewaart zijn opslag tussen starts
@@ -594,7 +639,92 @@ function addIconik() {
   $("addName").onkeydown = e => { if (e.key === "Enter") go(); if (e.key === "Escape") closeSheet(); };
 }
 
-const DRAW = {general: drawGeneral, transcription: drawTranscription, files: drawFiles, integrations: drawIntegrations};
+// --- Woorden: de correctielijst (vocabulary.py; opslag en delen via /words) ---
+// ui.word: de regel die bewerkt wordt (id, of "" voor een nieuwe); ui.wordNote: de regel onder de lijst.
+function drawWords() {
+  const w = data.words || {entries: []}, list = w.entries || [];
+  const f = (ui.wordFilter || "").trim().toLocaleLowerCase();
+  const shown = f ? list.filter(e => (e.wrong + " " + e.right).toLocaleLowerCase().includes(f)) : list;
+  const editing = list.find(e => e.id === ui.word);
+  const draft = ui.wordDraft || (editing ? {wrong: editing.wrong, right: editing.right, case: editing.case, whole: editing.whole} : {wrong: "", right: "", case: false, whole: true});
+  const editor = `<div class="wedit">`
+    + `<input type="text" id="wWrong" maxlength="200" placeholder="${esc(T.wWrong)}" aria-label="${esc(T.wWrong)}" value="${esc(draft.wrong)}">`
+    + `<span class="arrow" aria-hidden="true">→</span>`
+    + `<input type="text" id="wRight" maxlength="200" placeholder="${esc(T.wRight)}" aria-label="${esc(T.wRight)}" value="${esc(draft.right)}">`
+    + `<label><input type="checkbox" id="wCase" ${draft.case ? "checked" : ""}>${esc(T.wCase)}</label>`
+    + `<label><input type="checkbox" id="wWhole" ${draft.whole ? "checked" : ""}>${esc(T.wWhole)}</label>`
+    + `<button class="btn primary" id="wAdd">${esc(editing ? T.wSave : T.wAdd)}</button>`
+    + (editing ? `<button class="btn" id="wNew">${esc(T.wNew)}</button>` : "")
+    + (ui.wordBad ? `<div class="err" style="flex-basis:100%">${esc(T.wBad)}</div>` : "") + `</div>`;
+  const rows = shown.map(e => `<div class="wrow" data-word="${esc(e.id)}" aria-selected="${e.id === ui.word}">`
+    + `<div class="w">${esc(e.wrong)} <span class="arrow">→</span> ${e.right ? esc(e.right) : `<span class="state">${esc(T.wNothing)}</span>`}</div>`
+    + (e.case ? `<span class="tag" title="${esc(T.wTagCaseL)}">${esc(T.wTagCase)}</span>` : "")
+    + (e.whole ? "" : `<span class="tag" title="${esc(T.wTagPartL)}">${esc(T.wTagPart)}</span>`)
+    + (e.by ? `<span class="by">${esc(T.wBy(e.by))}</span>` : "") + `</div>`).join("");
+  const empty = list.length ? T.wNoMatch : T.wEmpty;
+  const tools = `<div class="wtools"><input type="text" id="wFilter" placeholder="${esc(T.wFilter)}" aria-label="${esc(T.wFilter)}" value="${esc(ui.wordFilter || "")}">`
+    + `<span class="state grow">${esc(T.wCount(list.length))}</span>`
+    + `<button class="btn" id="wRemove" ${editing ? "" : "disabled"}>${esc(T.wRemove)}</button></div>`;
+  const note = ui.wordNote ? `<div class="wtools"><span class="state">${esc(ui.wordNote.text)}</span>`
+    + (ui.wordNote.undo ? ` <button class="link" id="wUndo">${esc(T.wUndo)}</button>` : "") + `</div>` : "";
+  const listBox = `<div class="gh">${esc(T.wTitle)}</div><div class="gsub">${esc(T.wSub)}</div><div class="grp">${editor}`
+    + `<div class="wlist" id="wList">${rows || `<div class="wrow"><span class="state">${esc(empty)}</span></div>`}</div>${tools}${note}</div>`;
+  const status = (T.wStatus[w.status] || "");
+  const share = [row(esc(T.wFolder), (w.folder ? `<code>${esc(w.folder)}</code>` : esc(T.wOnlyHere)) + (w.folder && status ? `<div class="${w.status === "shared" ? "" : "err"}">${esc(status)}</div>` : ""),
+      `<button class="btn" id="wFolder">${esc(w.folder ? T.wOtherFolder : T.wChoose)}</button>` + (w.folder ? `<button class="btn" id="wStop">${esc(T.wStop)}</button>` : "")),
+    row(esc(T.wCsv), esc(T.wCsvHelp) + (ui.csvNote ? `<div>${esc(ui.csvNote)}</div>` : ""),
+      `<button class="btn" id="wImport">${esc(T.wImport)}</button><button class="btn" id="wExport">${esc(T.wExport)}</button>`
+      + `<input type="file" id="wFile" accept=".csv,.txt,text/csv,text/plain" hidden>`)];
+  return listBox + group(T.wShare, share, T.wShareSub);
+}
+
+function wordDraft() {
+  return {wrong: $("wWrong").value, right: $("wRight").value, case: $("wCase").checked, whole: $("wWhole").checked};
+}
+async function wordsCall(path, body) {
+  const r = await post(path, body).catch(() => ({ok: false}));
+  if (r.entries) data.words = {entries: r.entries, folder: r.folder, status: r.status};
+  return r;
+}
+async function saveWord() {
+  const d = wordDraft();
+  if (!d.wrong.trim()) { ui.wordBad = true; ui.wordDraft = d; draw(); $("wWrong").focus(); return; }
+  const r = await wordsCall("/words/save", ui.word ? {...d, id: ui.word} : d);
+  if (!r.ok) { ui.wordBad = true; ui.wordDraft = d; draw(); return; }
+  ui.wordBad = false; ui.wordDraft = null; ui.word = ""; ui.wordNote = null;
+  draw();
+  const row = document.querySelector(`[data-word="${CSS.escape(r.entry.id)}"]`);
+  if (row) row.scrollIntoView({block: "nearest"});
+  $("wWrong").focus();
+}
+function pickWord(id) {
+  ui.word = ui.word === id ? "" : id; ui.wordDraft = null; ui.wordBad = false;
+  draw();
+  if (ui.word) $("wRight").focus();
+}
+async function removeWord() {
+  const gone = (data.words.entries || []).find(e => e.id === ui.word);
+  if (!gone) return;
+  const r = await wordsCall("/words/delete", {id: gone.id});
+  ui.word = ""; ui.wordDraft = null;
+  ui.wordNote = r.ok ? {text: T.wRemoved(gone.wrong, gone.right || T.wNothing), undo: gone} : null;
+  draw();
+}
+async function undoRemove() {
+  const e = ui.wordNote && ui.wordNote.undo;
+  if (!e) return;
+  await wordsCall("/words/save", {id: e.id, wrong: e.wrong, right: e.right, case: e.case, whole: e.whole});
+  ui.wordNote = null; draw();
+}
+async function importWords(file) {
+  const text = await file.text().catch(() => null);
+  if (text === null) return;
+  const r = await wordsCall("/words/import", {csv: text});
+  ui.csvNote = r.ok ? T.wImported(r.added, r.changed, r.same, r.skipped_count) : T.failed;
+  draw();
+}
+
+const DRAW = {general: drawGeneral, transcription: drawTranscription, files: drawFiles, words: drawWords, integrations: drawIntegrations};
 
 function draw() {
   const panel = document.querySelector(`[data-panel="${current}"]`);
@@ -606,6 +736,15 @@ function draw() {
 
 async function load(tab) {
   if (!DRAW[tab]) return;
+  if (tab === "words") {   // geen instellingen uit het schema: de lijst zelf (en zo de laatste stand van de gedeelde map)
+    const w = await fetch("/words").then(r => r.ok ? r.json() : null).catch(() => null);
+    if (!w || tab !== current) return;
+    if ($("wWrong") && ($("wWrong").value || $("wRight").value)) ui.wordDraft = wordDraft();   // half ingevuld: blijft staan
+    data = {settings: [], values: {}, extra: {}, words: w};
+    if (ui.word && !w.entries.some(e => e.id === ui.word)) { ui.word = ""; ui.wordDraft = null; }
+    draw();
+    return;
+  }
   const r = await fetch("/settings-data?group=" + GROUP[tab] + (tab === "integrations" ? inst() : ""));
   if (!r.ok) return;
   if (tab !== current) return;
@@ -636,6 +775,7 @@ function valueOf(el) {
 
 document.addEventListener("change", e => {
   const el = e.target;
+  if (el.id === "wFile") { if (el.files && el.files[0]) importWords(el.files[0]); el.value = ""; return; }
   if (el.id === "loginOn") { fetch("/login-item?value=" + (el.checked ? "on" : "off"), {method: "POST", headers: HDR}).then(() => load(current)); return; }
   if (el.dataset && el.dataset.sub) {
     fetch(`/folders/watch?path=${encodeURIComponent(el.dataset.sub)}&on=1&subfolders=${el.checked ? 1 : 0}`, {method: "POST", headers: HDR}).then(() => load(current));
@@ -653,7 +793,20 @@ document.addEventListener("change", e => {
   if (el.dataset && el.dataset.key) save(el.dataset.key, valueOf(el));
 });
 document.addEventListener("keydown", e => {
+  if ((e.target.id === "wWrong" || e.target.id === "wRight") && e.key === "Enter") { e.preventDefault(); saveWord(); return; }
+  if ((e.target.id === "wWrong" || e.target.id === "wRight" || e.target.id === "wFilter") && e.key === "Escape") {
+    if (e.target.id === "wFilter") ui.wordFilter = "";
+    ui.word = ""; ui.wordDraft = null; ui.wordBad = false; draw(); $(e.target.id).focus(); return;
+  }
   if (e.key === "Enter" && e.target.dataset && e.target.dataset.key && e.target.tagName === "INPUT") e.target.blur();
+});
+
+document.addEventListener("input", e => {
+  if (e.target.id !== "wFilter") return;
+  const at = e.target.selectionStart;
+  ui.wordFilter = e.target.value; ui.word = ""; ui.wordDraft = null;
+  draw();
+  $("wFilter").setSelectionRange(at, at);
 });
 
 document.addEventListener("click", async e => {
@@ -675,6 +828,15 @@ document.addEventListener("click", async e => {
   else if (id === "backfill") { e.target.closest("button").disabled = true; await fetch("/premiere/backfill", {method: "POST", headers: HDR}); load(current); }
   else if (id === "removeIntegration") confirmRemove();
   else if (id === "toLimits") show("transcription");
+  else if (id === "wAdd") saveWord();
+  else if (id === "wNew") { ui.word = ""; ui.wordDraft = null; ui.wordBad = false; draw(); $("wWrong").focus(); }
+  else if (id === "wRemove") removeWord();
+  else if (id === "wUndo") undoRemove();
+  else if (id === "wFolder") { ui.csvNote = ""; await wordsCall("/words/folder"); draw(); }
+  else if (id === "wStop") { await wordsCall("/words/folder", {clear: true}); draw(); }
+  else if (id === "wImport") $("wFile").click();
+  else if (id === "wExport") { const r = await post("/words/export").catch(() => ({ok: false})); ui.csvNote = r.ok ? T.wExported(r.path) : r.cancelled ? "" : T.failed; draw(); }
+  else if (e.target.closest("[data-word]") && e.target.closest("[data-word]").dataset.word) pickWord(e.target.closest("[data-word]").dataset.word);
   else if (id === "chooseTranscriptFolder") { await fetch("/files/folder", {method: "POST", headers: HDR}); load(current); }
   else if (id === "chooseSubtitleFolder") { await fetch("/files/folder?for=subtitles", {method: "POST", headers: HDR}); load(current); }
   else if (id === "addFolder") { await fetch("/folders/choose", {method: "POST", headers: HDR}); load(current); }
