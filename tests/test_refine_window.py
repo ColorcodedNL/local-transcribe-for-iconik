@@ -329,11 +329,34 @@ with sync_playwright() as p:
         page.keyboard.press("End")
         page.keyboard.type(" Toch?")
         page.keyboard.press("Control+Enter")
+        page.wait_for_function("edits > 0 && saveTimer === null && saving === 0", timeout=5000)
+        check("een tekstcorrectie in het transcript komt ook in de ondertitels", ev("layer.subtitles.blocks.some(b => b.display.endsWith('Toch?'))")
+              and ev("layer.subtitles.blocks.length") == n_before, ev("layer.subtitles.blocks.map(b => b.display)"))
+        kept = refine.load_subtitles(A1)
+        check("en is daar bewaard, zonder melding dat ze verouderd zijn", not ev("subStale") and kept["stale"] is False
+              and "Toch?" in json.dumps(kept["transcript"]), kept["stale"])
+        # Een verandering die de ondertitels niet volgen (een andere spreker): dan wel de melding.
+        ev("change(() => { blocks[3].speaker = blocks[3].speaker === '1' ? '2' : '1'; })")
         page.wait_for_function("subStale === true", timeout=5000)
         check("de ondertitels blijven staan als het transcript verandert", ev("layer.subtitles.blocks.length") == n_before)
         page.click("#modeS")
         page.wait_for_function("mode === 'subtitles'")
         check("melding dat het transcript is veranderd", "veranderd" in page.locator("#subNote").inner_text(), page.locator("#subNote").inner_text())
+        # Andersom alleen met vervangen (tekst bewerken in een ondertitel is inkorten, zie stap 6): vervangen in de
+        # ondertitels komt ook in het transcript, en ongedaan maken haalt het uit allebei.
+        page.keyboard.press("Control+Alt+f")
+        page.fill("#findIn", "stadion")
+        page.fill("#replIn", "veld")
+        page.click("#replAll")
+        page.wait_for_function("saveTimer === null && saving === 0", timeout=5000)
+        check("vervangen in de ondertitels: ook in het transcript, en daar bewaard",
+              ev("blocks.some(b => b.display.includes('veld.'))") and ev("layer.transcript.blocks[0].display.includes('andere veld.')")
+              and '"veld."' in json.dumps(refine.load_draft(A1)["transcript"]), ev("layer.transcript.blocks[0].display"))
+        page.click("#undo")
+        page.wait_for_function("saveTimer === null && saving === 0", timeout=5000)
+        check("ongedaan maken zet het in beide lagen terug", ev("layer.transcript.blocks[0].display.includes('andere stadion.')")
+              and ev("blocks.some(b => b.display.includes('stadion.'))") and '"veld."' not in json.dumps(refine.load_draft(A1)["transcript"]))
+        page.keyboard.press("Escape")
 
         # 9. Opnieuw maken via de puntjes: het maakvenster opnieuw, het handwerk weg, de nieuwe tekst erin.
         page.click("#subMore")

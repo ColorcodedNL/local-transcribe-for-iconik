@@ -785,7 +785,8 @@ function replaceIn(b, list, by) {
 function replaceOne() {
   if (!finder.hits.length) return;
   const h = finder.hits[Math.max(finder.cur, 0)], by = $("replIn").value.replace(/\s+/g, " ").trim(), b = blocks[h.i];
-  change(() => replaceIn(b, [h], by), b);
+  mirrorAlways = true;
+  try { change(() => replaceIn(b, [h], by), b); } finally { mirrorAlways = false; }
   // Verder na wat er nu staat: de nieuwe tekst zelf telt niet als volgende treffer (Uni → UNI blijft niet hangen).
   findScan();
   const at = h.from + by.length, i = blocks.indexOf(b);
@@ -796,7 +797,8 @@ function replaceAll() {
   const n = finder.hits.length; if (!n) return;
   const by = $("replIn").value.replace(/\s+/g, " ").trim(), per = new Map();
   finder.hits.forEach(h => { const b = blocks[h.i]; per.set(b, (per.get(b) || []).concat([h])); });
-  change(() => per.forEach((list, b) => replaceIn(b, list, by)));
+  mirrorAlways = true;
+  try { change(() => per.forEach((list, b) => replaceIn(b, list, by))); } finally { mirrorAlways = false; }
   finder.note = T.replaced(n); finder.cur = -1;
   findScan(); paintFind();
 }
@@ -1069,22 +1071,91 @@ function subBlocks(state) {
   audit(list);
   return list;
 }
-function toDict() {
+function toDict(list = blocks) {
   const ms = x => Math.round(x * 1000);
   return Object.assign({}, D.transcript, {
     speakers: speakers.map(s => ({id: s.id, name: s.name})),
-    segments: blocks.filter(b => b.words.length || b.text.trim()).map(b => Object.assign({start: ms(b.start), end: ms(b.end), speaker: b.speaker,
+    segments: list.filter(b => b.words.length || b.text.trim()).map(b => Object.assign({start: ms(b.start), end: ms(b.end), speaker: b.speaker,
       words: b.words.map(w => [w.text, ms(w.start), ms(w.end), w.score])}, b.text ? {text: b.text} : {})),
   });
 }
 // De sprekers horen bij het transcript: de ondertitels nemen ze over en zetten ze bij ongedaan maken niet terug.
 const snapshot = () => JSON.stringify(mode === "subtitles" ? {blocks} : {speakers, blocks});
 function restore(text) { const o = JSON.parse(text); if (o.speakers) speakers = o.speakers; blocks = o.blocks; }
+// --- correcties in beide lagen: een woord dat in het transcript verandert, verandert ook in de ondertitels.
+// Andersom alleen via zoeken en vervangen: tekst bewerken in een ondertitel is vaak inkorten voor de leessnelheid,
+// en dat hoort niet in het transcript. Alleen de tekst: splitsen, samenvoegen, tijden en sprekers blijven per laag. De woorden worden
+// gevonden aan hun tijd en tekst (de ondertitels hebben de woordtiming van het transcript); staat het woord in de
+// andere laag niet meer zo, dan blijft die laag daar zoals hij is.
+let textLog = null;          // tijdens change(): wat retime aan woorden veranderde
+let unsynced = false;
+let mirrorAlways = false;    // vervangen: ook vanuit de ondertitels naar het transcript        // sinds het laatste bewaren veranderde het transcript op een manier die de ondertitels niet volgden
+const wcopy = w => ({text: w.text, start: w.start, end: w.end});
+// Zelfde woord: dezelfde tekst en hetzelfde begin. Het eind kan per laag verschillen (inpassen rekt een ondertitel op).
+const sameWord = (w, x) => w.text === x.text && Math.abs(w.start - x.start) < 0.002;
+// De andere laag: [blokken, het laag-object waar edits in telt], of null als die er niet is.
+function otherLayer() {
+  if (mode === "subtitles") return [layer.transcript.blocks, layer.transcript];
+  return layer.subtitles ? [layer.subtitles.blocks, layer.subtitles] : null;
+}
+// Eén verandering in de andere laag doorvoeren. Geeft true als het lukte.
+function mirrorOne(list, e) {
+  for (const b of list) {
+    const ws = b.words;
+    if (!ws.length) continue;
+    let k = -1;
+    if (e.old.length) {
+      for (let x = 0; x + e.old.length <= ws.length && k < 0; x++) if (e.old.every((o, y) => sameWord(ws[x + y], o))) k = x;
+      if (k < 0) continue;
+      // De tijden van deze laag: evenveel woorden houden elk hun tijd, anders de ruimte gelijk verdeeld.
+      const got = ws.slice(k, k + e.old.length), from = got[0].start, to = got[got.length - 1].end, n = e.neu.length;
+      const made = e.neu.map((w, y) => n === got.length ? {text: w.text, start: got[y].start, end: got[y].end, score: 1}
+        : {text: w.text, start: from + y * (to - from) / n, end: from + (y + 1) * (to - from) / n, score: 1});
+      ws.splice(k, e.old.length, ...made);
+    } else {                                   // alleen iets toegevoegd: na het woord ervoor, of voor het woord erna
+      const a = e.after ? ws.findIndex(w => sameWord(w, e.after)) : -1, z = e.before ? ws.findIndex(w => sameWord(w, e.before)) : -1;
+      k = a >= 0 ? a + 1 : z;
+      if (k < 0) continue;
+      ws.splice(k, 0, ...e.neu.map(w => Object.assign({score: 1}, w)));
+    }
+    b.text = "";
+    if (!ws.length) b.end = b.start;
+    b.display = ws.map(w => w.text).join(" ");
+    return true;
+  }
+  return false;
+}
+// Alle veranderingen van één stap doorvoeren; true als alles in de andere laag terechtkwam.
+function mirrorText(log) {
+  const other = otherLayer();
+  if (!other || !log.length) return true;
+  const [list, lay] = other;
+  let all = true, any = false;
+  for (const e of log) { const ok = mirrorOne(list, e); all = all && ok; any = any || ok; }
+  if (any) {
+    for (let x = list.length - 1; x >= 0; x--) if (!list[x].words.length && !list[x].text.trim()) list.splice(x, 1);
+    lay.edits++; otherDirty = true;
+  }
+  return all;
+}
+const invert = log => log.map(e => ({old: e.neu, neu: e.old, after: e.after, before: e.before})).reverse();
+// Een stap in de geschiedenis: de momentopname van deze laag, en wat er in de andere laag mee veranderde.
+const entrySnap = h => typeof h === "string" ? h : h.snap;
+const entrySync = h => typeof h === "string" ? null : h.sync;
+const blocksSig = list => JSON.stringify(list.map(b => [b.start, b.end, b.speaker]));
 // Elke wijziging gaat hierdoorheen: vooraf een momentopname voor ongedaan maken, daarna alles bijwerken.
 function change(fn, keep) {
-  const before = snapshot();
-  if (fn() === false) return;
-  history.push(before); if (history.length > 300) history.shift();
+  const before = snapshot(), shape = blocksSig(blocks);
+  textLog = [];
+  let result;
+  let log;
+  try { result = fn(); } finally { log = textLog; textLog = null; }
+  if (result === false) return;
+  const mirror = mode === "transcript" || mirrorAlways;
+  const synced = mirror ? mirrorText(log) : true;
+  if (!mirror) log = [];
+  if (mode === "transcript" && (!synced || shape !== blocksSig(blocks))) unsynced = true;
+  history.push(log.length ? {snap: before, sync: log} : before); if (history.length > 300) history.shift();
   future = []; edits++;
   updated(true, typeof keep === "function" ? keep() : keep);
 }
@@ -1120,19 +1191,29 @@ function updated(save, keep) {
 }
 function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveDraft, 700); }
 let saving = 0;   // concepten die onderweg zijn naar de app
+let otherDirty = false;   // de andere laag kreeg correcties mee en moet ook bewaard worden
 async function saveDraft() {
   clearTimeout(saveTimer); saveTimer = null;
   const sub = mode === "subtitles";
+  // Wat er te bewaren is: het transcript en/of de ondertitels. Altijd eerst het transcript, want de ondertitels
+  // krijgen de stempel van het transcript zoals het dan is.
+  const tr = sub ? (otherDirty ? layer.transcript : null) : {blocks, edits};
+  const sl = sub ? {blocks, edits} : (otherDirty && layer.subtitles ? layer.subtitles : null);
+  otherDirty = false;
+  const changedTranscript = !!tr;
+  if (changedTranscript && unsynced && hasSubs()) subStale = true;
+  unsynced = false;
   saving++;
   try {
-    const body = sub ? {transcript: toDict(), touched: blocks.filter(b => b.words.length || b.text.trim()).map(isTouched), edits, rules: R}
-      : {transcript: toDict(), edits};
-    const j = await call(sub ? "/refine/subtitles/draft" : "/refine/draft", body);
-    savedAt = j.saved_at;
+    if (tr) { const j = await call("/refine/draft", {transcript: toDict(tr.blocks), edits: tr.edits}); if (!sub) savedAt = j.saved_at; }
+    if (sl) {
+      const list = sl.blocks.filter(b => b.words.length || b.text.trim());
+      const j = await call("/refine/subtitles/draft", {transcript: toDict(sl.blocks), touched: list.map(isTouched), edits: sl.edits, rules: R,
+        restamp: changedTranscript && !subStale});
+      if (sub) savedAt = j.saved_at;
+    }
   } catch (e) { $("status").textContent = T.saveFail(e.message || e); return; }
   finally { saving--; }
-  // Het transcript is veranderd: ondertitels die er al zijn blijven staan en melden dat.
-  if (!sub && layer.subtitles) subStale = true;
 }
 // Een verzoek aan de app dat JSON terugstuurt. Geen JSON: meestal een app die nog met oudere code draait.
 async function call(path, body) {
@@ -1391,8 +1472,22 @@ $("subMenu").onclick = async e => {
     }
   } catch (err) { busy = false; updated(false); $("status").textContent = T.failed(err.message || err); }
 };
-function undo() { if (!history.length) return; future.push(snapshot()); restore(history.pop()); edits = Math.max(0, edits - 1); updated(true); }
-function redo() { if (!future.length) return; history.push(snapshot()); restore(future.pop()); edits++; updated(true); }
+function undo() {
+  if (!history.length) return;
+  const h = history.pop(), sync = entrySync(h);
+  future.push(sync ? {snap: snapshot(), sync} : snapshot()); restore(entrySnap(h)); edits = Math.max(0, edits - 1);
+  if (sync && !mirrorText(invert(sync)) && mode === "transcript") unsynced = true;
+  if (mode === "transcript" && !sync) unsynced = true;
+  updated(true);
+}
+function redo() {
+  if (!future.length) return;
+  const h = future.pop(), sync = entrySync(h);
+  history.push(sync ? {snap: snapshot(), sync} : snapshot()); restore(entrySnap(h)); edits++;
+  if (sync && !mirrorText(sync) && mode === "transcript") unsynced = true;
+  if (mode === "transcript" && !sync) unsynced = true;
+  updated(true);
+}
 $("undo").onclick = undo; $("redo").onclick = redo;
 $("discard").onclick = async () => {
   if (!discardArmed) { discardArmed = setTimeout(() => { discardArmed = 0; $("discard").textContent = T.discard; }, 3000); $("discard").textContent = T.discardSure; return; }
@@ -1482,7 +1577,7 @@ function startEdit(i, caret) {
     if (b.fresh) {                          // een nieuw blok: de tekst hoort bij dezelfde ongedaan-stap
       delete b.fresh;
       if (ok && text()) { b.words = retime(b, text()); updated(true, b); }
-      else { restore(history.pop()); edits = Math.max(0, edits - 1); updated(true); }
+      else { restore(entrySnap(history.pop())); edits = Math.max(0, edits - 1); updated(true); }
       return;
     }
     if (ok && text() !== b.display) change(apply, b);
@@ -1564,11 +1659,16 @@ function retime(b, text) {
   let i0 = 0, j0 = 0, inRun = false;
   const flush = () => {                     // oude woorden i0..i vervangen door nieuwe j0..j
     if (!inRun) return; inRun = false;
-    if (j <= j0) return;
-    const from = i > i0 ? old[i0].start : (i0 > 0 ? old[i0 - 1].end : b.start);
-    const to = i > i0 ? old[i - 1].end : (i0 < n ? old[i0].start : b.end);
-    const step = Math.max(to - from, 0) / (j - j0);
-    for (let k = j0; k < j; k++) out.push({text: toks[k], start: from + (k - j0) * step, end: from + (k - j0 + 1) * step, score: 1});
+    const made = [];
+    if (j > j0) {
+      const from = i > i0 ? old[i0].start : (i0 > 0 ? old[i0 - 1].end : b.start);
+      const to = i > i0 ? old[i - 1].end : (i0 < n ? old[i0].start : b.end);
+      const step = Math.max(to - from, 0) / (j - j0);
+      for (let k = j0; k < j; k++) made.push({text: toks[k], start: from + (k - j0) * step, end: from + (k - j0 + 1) * step, score: 1});
+      out.push(...made);
+    }
+    // Voor de andere laag (mirrorText): wat er hier aan woorden veranderde, met de buren als houvast.
+    if (textLog) textLog.push({old: old.slice(i0, i).map(wcopy), neu: made.map(wcopy), after: i0 > 0 ? wcopy(old[i0 - 1]) : null, before: i < n ? wcopy(old[i]) : null});
   };
   for (const op of ops) {
     if (op === "=") { flush(); out.push(Object.assign({}, old[i])); i++; j++; continue; }

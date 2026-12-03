@@ -405,7 +405,9 @@ def import_subtitles(item, raw, choose):
 
 def save_subtitles(item, raw):
     """Bewaart de laag die het scherm stuurt op deze Mac (nog niet in het bestand):
-    {"transcript", "touched", "edits", "rules"}. De plek en de stempel blijven die van het maken."""
+    {"transcript", "touched", "edits", "rules", "restamp"}. De plek blijft die van het maken, de stempel ook, behalve
+    met restamp: dan volgden de ondertitels elke verandering van het transcript (een correctie die in beide lagen
+    terechtkwam) en horen ze bij het transcript zoals het nu is; de melding dat ze verouderd zijn komt dan niet."""
     data = json.loads(raw)
     kept = load_subtitles(item)
     if kept is None:
@@ -414,7 +416,8 @@ def save_subtitles(item, raw):
     touched = list(data.get("touched") or [])[:len(lay.segments)]
     touched += [True] * (len(lay.segments) - len(touched))
     rules = subtitles.clean_rules(data.get("rules"))
-    _store(item, lay, touched, rules, kept["stamp"], kept["target"], int(data.get("edits") or 0))
+    stamp = _stamp(_current_doc(item)) if data.get("restamp") is True else kept["stamp"]
+    _store(item, lay, touched, rules, stamp, kept["target"], int(data.get("edits") or 0))
     return load_subtitles(item)["saved_at"]
 
 
