@@ -1,12 +1,12 @@
 """De correctielijst: vaste vervangingen (fout -> goed) die na een transcriptie op de woorden worden toegepast,
-bijvoorbeeld "Univee" -> "Univé". Dezelfde regels als zoeken en vervangen in Refine (refine.html: findRegex,
+bijvoorbeeld "Kafee" -> "Café". Dezelfde regels als zoeken en vervangen in Refine (refine.html: findRegex,
 replaceIn en retime), zodat een vervanging in de app en in de lijst hetzelfde doet; tests/replace_cases.json
 houdt ze gelijk (tests/test_vocabulary.py en tests/test_refine_find.py lezen allebei die tabel).
 
 - Hele woorden (standaard aan): niet midden in een langer woord. Letters en cijfers tellen als woord, leestekens
-  niet, dus "Univee," treft "Univee" en de komma blijft staan.
+  niet, dus "Kafee," treft "Kafee" en de komma blijft staan.
 - Hoofdlettergevoelig (standaard uit).
-- Een zin over meerdere woorden mag ("uni vee" -> "Univé"), binnen één segment.
+- Een zin over meerdere woorden mag ("ka fee" -> "Café"), binnen één segment.
 - Woorden die blijven houden hun tijd; een nieuw woord krijgt de tijd van wat het vervangt (een zin van twee
   woorden naar één: van het begin van het eerste tot het eind van het laatste) en geldt als zeker (score 1).
 
@@ -219,7 +219,7 @@ def merge(*lists):
 
 def active(entries):
     """De regels die gelden, in de volgorde waarin ze worden toegepast: de langste fout-kant eerst (zodat
-    "uni vee" voor "vee" komt), daarna op alfabet. Zo past elke Mac ze in dezelfde volgorde toe, hoe de lijst
+    "ka fee" voor "fee" komt), daarna op alfabet. Zo past elke Mac ze in dezelfde volgorde toe, hoe de lijst
     ook ontstond. Twee regels met dezelfde fout-kant (op twee Macs tegelijk toegevoegd): de nieuwste geldt."""
     best = {}
     for entry in entries:

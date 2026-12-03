@@ -48,10 +48,10 @@ def check(name, cond, detail=""):
 
 
 TEXTS = [
-    (0, 1.0, "We rijden vandaag naar Univee in Zwolle."),
-    (1, 5.0, "Bij Univee, zei je? Dat is toch de verzekeraar."),
-    (0, 9.0, "Ja, het Univeeland kantoor. Daar werkt de uni vee ploeg."),
-    (1, 14.0, "Dan zie ik je straks bij univee."),
+    (0, 1.0, "We rijden vandaag naar Kafee in Zwolle."),
+    (1, 5.0, "Bij Kafee, zei je? Dat is toch de verzekeraar."),
+    (0, 9.0, "Ja, het Kafeeland kantoor. Daar werkt de ka fee ploeg."),
+    (1, 14.0, "Dan zie ik je straks bij kafee."),
 ]
 pieces = []
 for speaker, start, text in TEXTS:
@@ -98,8 +98,8 @@ with sync_playwright() as p:
         check("⌘F: balk open, cursor in het zoekveld", page.locator("#findBar").is_visible() and ev("document.activeElement.id") == "findIn")
         check("⌘F: vervangen dicht, maar de knop Vervangen staat in beeld", not page.locator("#replRow").is_visible()
               and page.locator("#findMore").is_visible() and page.locator("#findMore").inner_text() == "Vervangen")
-        page.keyboard.type("univee")
-        check("zoeken: hele woorden en zonder hoofdletters, met een komma erachter", count() == "1 van 3" and hits() == ["Univee", "Univee,", "univee."], f"{count()} {hits()}")
+        page.keyboard.type("kafee")
+        check("zoeken: hele woorden en zonder hoofdletters, met een komma erachter", count() == "1 van 3" and hits() == ["Kafee", "Kafee,", "kafee."], f"{count()} {hits()}")
         check("zoeken: de eerste treffer is gekozen", ev("picked") == 0 and ev("finder.cur") == 0)
         check("zoeken: typen is geen sneltoets (geen splitsen, geen wijziging)", ev("edits") == 0 and ev("blocks.length") == 4)
 
@@ -117,22 +117,22 @@ with sync_playwright() as p:
         page.click("#findNext")
         check("knop volgende", count() == "3 van 3", count())
         check("de huidige treffer is anders gekleurd", ev("document.querySelectorAll('#list .hit.cur').length") == 1
-              and ev("document.querySelector('#list .hit.cur').textContent") == "univee.")
+              and ev("document.querySelector('#list .hit.cur').textContent") == "kafee.")
 
         # 4. Hele woorden uit: ook midden in een langer woord.
         page.uncheck("#findWhole")
-        check("hele woorden uit: Univeeland telt mee", count().endswith("van 4") and "Univeeland" in hits(), f"{count()} {hits()}")
+        check("hele woorden uit: Kafeeland telt mee", count().endswith("van 4") and "Kafeeland" in hits(), f"{count()} {hits()}")
         page.check("#findWhole")
         # 5. Hoofdlettergevoelig.
         page.check("#findCase")
-        check("hoofdlettergevoelig: univee met een kleine letter één keer", count() == "1 van 1" and hits() == ["univee."], f"{count()} {hits()}")
-        page.fill("#findIn", "UNIVEE")
+        check("hoofdlettergevoelig: kafee met een kleine letter één keer", count() == "1 van 1" and hits() == ["kafee."], f"{count()} {hits()}")
+        page.fill("#findIn", "KAFEE")
         check("hoofdlettergevoelig: niets gevonden", count() == "Niet gevonden" and ev("findPrev.disabled") and not hits(), count())
         page.uncheck("#findCase")
 
         # 6. Een zin over twee woorden, en tekens die in een reguliere expressie iets betekenen.
-        page.fill("#findIn", "uni  vee")
-        check("een zin: over twee woorden, ook met dubbele spatie getypt", count() == "1 van 1" and hits() == ["uni", "vee"], f"{count()} {hits()}")
+        page.fill("#findIn", "ka  fee")
+        check("een zin: over twee woorden, ook met dubbele spatie getypt", count() == "1 van 1" and hits() == ["ka", "fee"], f"{count()} {hits()}")
         page.fill("#findIn", "je?")
         check("leestekens worden letterlijk gezocht", count() == "1 van 1" and hits() == ["je?"], f"{count()} {hits()}")
 
@@ -148,10 +148,10 @@ with sync_playwright() as p:
         ev("""(() => { const w = document.querySelector('#b2 .w[data-w="2"]'), r = document.createRange();
                        r.selectNodeContents(w); const s = getSelection(); s.removeAllRanges(); s.addRange(r); })()""")
         page.keyboard.press(f"{MOD}+f")
-        check("⌘F met een selectie: die wordt de zoekterm", page.input_value("#findIn") == "Univeeland" and count() == "1 van 1", f"{page.input_value('#findIn')} {count()}")
+        check("⌘F met een selectie: die wordt de zoekterm", page.input_value("#findIn") == "Kafeeland" and count() == "1 van 1", f"{page.input_value('#findIn')} {count()}")
 
         # 9. Na een bewerking telt de balk opnieuw.
-        page.fill("#findIn", "univee")
+        page.fill("#findIn", "kafee")
         page.keyboard.press("Escape")
         page.keyboard.press(f"{MOD}+f")
         ev("change(() => { blocks[3].words = retime(blocks[3], 'Dan zie ik je straks.'); blocks[3].text = ''; })")
@@ -169,60 +169,60 @@ with sync_playwright() as p:
         check("⌥⌘F: balk met vervangen open, cursor in het vervangveld",
               page.locator("#replRow").is_visible() and ev("document.activeElement.id") == "replIn" and page.get_attribute("#findMore", "aria-expanded") == "true")
         old_word = ev("JSON.stringify(blocks[0].words[4])")
-        page.fill("#replIn", "Univé")
+        page.fill("#replIn", "Café")
         page.keyboard.press("Enter")
         w = ev("blocks[0].words[4]")
         check("Vervang (Enter): het woord vervangen, met de tijd van het oude woord en zonder golflijn",
-              w["text"] == "Univé" and w["start"] == json.loads(old_word)["start"] and w["end"] == json.loads(old_word)["end"] and w["score"] == 1, f"{w} {old_word}")
+              w["text"] == "Café" and w["start"] == json.loads(old_word)["start"] and w["end"] == json.loads(old_word)["end"] and w["score"] == 1, f"{w} {old_word}")
         check("Vervang: door naar de volgende treffer", count() == "1 van 1" and ev("picked") == 1, f"{count()} {ev('picked')}")
         check("Vervang: één wijziging, als concept bewaard", ev("edits") == 2, ev("edits"))
         page.click("#undo")
-        check("ongedaan maken zet het woord terug en de treffer telt weer", ev("blocks[0].words[4].text") == "Univee" and count().endswith("van 2"), count())
+        check("ongedaan maken zet het woord terug en de treffer telt weer", ev("blocks[0].words[4].text") == "Kafee" and count().endswith("van 2"), count())
 
         # 11. Vervang alles: alles in één keer, één ongedaan-stap, en wat het deed staat in de balk.
         steps = ev("history.length")
         page.click("#replAll")
         check("Vervang alles: beide treffers, de komma blijft staan",
-              ev("blocks[0].display") == "We rijden vandaag naar Univé in Zwolle." and ev("blocks[1].display").startswith("Bij Univé, zei je?"), ev("blocks.map(b => b.display)"))
+              ev("blocks[0].display") == "We rijden vandaag naar Café in Zwolle." and ev("blocks[1].display").startswith("Bij Café, zei je?"), ev("blocks.map(b => b.display)"))
         check("Vervang alles: de balk zegt hoeveel", count() == "2 vervangen" and "done" in page.get_attribute("#findCount", "class"), count())
         check("Vervang alles: één ongedaan-stap", ev("history.length") == steps + 1, ev("history.length"))
         check("Vervang alles: de vraag om het in de correctielijst te zetten", page.is_visible("#addRow")
-              and page.inner_text("#addAsk").startswith("univee → Univé ook in de correctielijst?"), page.inner_text("#addAsk"))
+              and page.inner_text("#addAsk").startswith("kafee → Café ook in de correctielijst?"), page.inner_text("#addAsk"))
         page.click("#addWord")
         page.wait_for_selector("#addRow.done", timeout=5000)
         check("Voeg toe: de regel staat in de correctielijst, met de opties van de balk",
-              [(e.wrong, e.right, e.case, e.whole) for e in serve.words.rules()] == [("univee", "Univé", False, True)], serve.words.rules())
+              [(e.wrong, e.right, e.case, e.whole) for e in serve.words.rules()] == [("kafee", "Café", False, True)], serve.words.rules())
         check("Voeg toe: de balk zegt waar", "Instellingen › Woorden" in page.inner_text("#addAsk") and not page.is_visible("#addWord"))
         page.click("#undo")
-        check("ongedaan maken zet alles in één keer terug", ev("blocks[0].words[4].text") == "Univee" and ev("blocks[1].words[1].text") == "Univee,")
+        check("ongedaan maken zet alles in één keer terug", ev("blocks[0].words[4].text") == "Kafee" and ev("blocks[1].words[1].text") == "Kafee,")
 
         page.click("#findIn"); page.keyboard.press("End"); page.keyboard.type("x"); page.keyboard.press("Backspace")
         check("anders zoeken: de vraag is weg", not page.is_visible("#addRow"))
 
         # 12. Een zin naar één woord: de tijd loopt van het eerste tot het laatste woord.
-        uni, vee = ev("blocks[2].words.find(w => w.text === 'uni')"), ev("blocks[2].words.find(w => w.text === 'vee')")
+        uni, vee = ev("blocks[2].words.find(w => w.text === 'ka')"), ev("blocks[2].words.find(w => w.text === 'fee')")
         n_words = ev("blocks[2].words.length")
-        page.fill("#findIn", "uni vee")
-        page.fill("#replIn", "Univé")
+        page.fill("#findIn", "ka fee")
+        page.fill("#replIn", "Café")
         page.click("#replAll")
-        new = ev("blocks[2].words.find(w => w.text === 'Univé')")
+        new = ev("blocks[2].words.find(w => w.text === 'Café')")
         check("zin naar één woord: van het begin van het eerste tot het eind van het laatste",
               new and new["start"] == uni["start"] and new["end"] == vee["end"] and ev("blocks[2].words.length") == n_words - 1, f"{new} {uni} {vee}")
 
         # 13. De vervanging past zelf op de zoekterm: Vervang blijft niet op dezelfde plek hangen.
-        page.fill("#findIn", "univee")
-        page.fill("#replIn", "UNIVEE")
+        page.fill("#findIn", "kafee")
+        page.fill("#replIn", "KAFEE")
         first = ev("finder.hits[finder.cur].i")
         page.locator("#replIn").press("Enter")
         check("vervanging die zelf weer treft: door naar de andere treffer", ev("finder.hits[finder.cur].i") != first
-              and ev(f"blocks[{first}].display").count("UNIVEE") == 1, f"{count()} {first}")
+              and ev(f"blocks[{first}].display").count("KAFEE") == 1, f"{count()} {first}")
         page.locator("#replIn").press("Enter")
-        check("en daarna is de andere ook vervangen", ev("blocks[0].words[4].text") == "UNIVEE" and ev("blocks[1].words[1].text") == "UNIVEE,", ev("blocks.map(b => b.display)"))
+        check("en daarna is de andere ook vervangen", ev("blocks[0].words[4].text") == "KAFEE" and ev("blocks[1].words[1].text") == "KAFEE,", ev("blocks.map(b => b.display)"))
 
         # 14. In de concepten op deze Mac staat het resultaat.
         page.wait_for_function("saveTimer === null && saving === 0", timeout=5000)
         draft = refine.load_draft(A1)
-        check("concept: de vervangingen zijn bewaard", draft is not None and "UNIVEE" in json.dumps(draft), str(draft)[:200])
+        check("concept: de vervangingen zijn bewaard", draft is not None and "KAFEE" in json.dumps(draft), str(draft)[:200])
 
         # 15. De gedeelde tabel met app/vocabulary.py (tests/replace_cases.json): Refine vervangt hetzelfde.
         cases = json.loads(Path("tests/replace_cases.json").read_text(encoding="utf-8"))["cases"]
