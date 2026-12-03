@@ -119,6 +119,21 @@ with sync_playwright() as p:
               page.locator("#mergeBtn").inner_text().startswith("Samenvoegen") and page.locator("#splitBtn").inner_text().startswith("Splitsen"),
               page.locator("#mergeBtn").inner_text())
 
+        # 1b. Pijltjes: één frame, met Shift een seconde, altijd op een framegrens.
+        ev("seek(2.013)")
+        page.keyboard.press("ArrowRight")
+        f = ev("fps")
+        check("→: één frame verder, op de framegrens", abs(ev("now()") - (round(2.013 * f) + 1) / f) < 1e-6, f"{ev('now()')} fps {f}")
+        page.keyboard.press("Shift+ArrowRight")
+        check("⇧→: een seconde verder", abs(ev("now()") - ((round(2.013 * f) + 1) / f + 1)) < 1e-6, ev("now()"))
+        page.keyboard.press("ArrowLeft")
+        page.keyboard.press("ArrowLeft")
+        check("←: frame voor frame terug", abs(ev("now()") - ((round(2.013 * f) - 1) / f + 1)) < 1e-6, ev("now()"))
+        page.keyboard.press("Shift+ArrowLeft")
+        check("⇧←: een seconde terug", abs(ev("now()") - (round(2.013 * f) - 1) / f) < 1e-6, ev("now()"))
+        check("de sneltoetsen staan eronder", "frame" in page.locator("#keys").inner_text(), page.locator("#keys").inner_text())
+        ev("seek(0)")
+
         # 2. + Ondertitels: het maakvenster met regels, inpassen, bewaren en de telling.
         page.click("#subAdd")
         page.locator("#mkCount b").wait_for(timeout=5000)

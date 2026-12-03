@@ -349,7 +349,7 @@ const TEXT = {
     save: "Opslaan in Iconik", saving2: "Opslaan in Iconik...", saved: t => `Opgeslagen in Iconik om ${t}. Het origineel staat op deze Mac.`,
     restore: "Origineel terugzetten", restoreSure: "Zeker weten? Klik nogmaals", restoring: "Origineel terugzetten...",
     refinedState: "Gecorrigeerd transcript in Iconik", failed: e => `Niet gelukt: ${e}`,
-    play: "Afspelen", pause: "Pauze", keys: "spatie · ← → · ⌥ ← → · J K L", blocks: n => `${n} blokken`, words: n => `${n} woorden`,
+    play: "Afspelen", pause: "Pauze", keys: "spatie · ← → frame · ⇧ ← → seconde · ⌥ ← → blok · J K L", blocks: n => `${n} blokken`, words: n => `${n} woorden`,
     hear: "Je hoort:", mix: list => `mix van de gebruikte sporen (${list})`, solo: n => `alleen spoor ${n}`, zoom: "Zoom",
     text: "Tekst", speakerLane: "Sprekers", track: n => `Spoor ${n}`, used: "gebruikt", skipped: "overgeslagen",
     listen: "Luister alleen naar dit spoor", loading: "Laden...", video: "Beeld laden...", noVideo: "Geen beeld: alleen geluid",
@@ -416,7 +416,7 @@ const TEXT = {
     save: "Save to Iconik", saving2: "Saving to Iconik...", saved: t => `Saved to Iconik at ${t}. The original is kept on this Mac.`,
     restore: "Put original back", restoreSure: "Are you sure? Click again", restoring: "Putting the original back...",
     refinedState: "Corrected transcript in Iconik", failed: e => `Did not work: ${e}`,
-    play: "Play", pause: "Pause", keys: "space · ← → · ⌥ ← → · J K L", blocks: n => `${n} blocks`, words: n => `${n} words`,
+    play: "Play", pause: "Pause", keys: "space · ← → frame · ⇧ ← → second · ⌥ ← → block · J K L", blocks: n => `${n} blocks`, words: n => `${n} words`,
     hear: "You hear:", mix: list => `mix of the used tracks (${list})`, solo: n => `track ${n} only`, zoom: "Zoom",
     text: "Text", speakerLane: "Speakers", track: n => `Track ${n}`, used: "used", skipped: "skipped",
     listen: "Listen to this track only", loading: "Loading...", video: "Loading picture...", noVideo: "No picture: audio only",
@@ -1031,12 +1031,18 @@ document.addEventListener("keydown", e => {
   if (e.code === "Space") { e.preventDefault(); toggle(); }
   else if (e.key === "ArrowLeft" && e.altKey) { e.preventDefault(); stepBlock(-1); }
   else if (e.key === "ArrowRight" && e.altKey) { e.preventDefault(); stepBlock(1); }
-  else if (e.key === "ArrowLeft") { e.preventDefault(); follow = true; seek(t - (e.shiftKey ? 5 : 1)); }
-  else if (e.key === "ArrowRight") { e.preventDefault(); follow = true; seek(t + (e.shiftKey ? 5 : 1)); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); stepFrames(e.shiftKey ? -fps : -1); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); stepFrames(e.shiftKey ? fps : 1); }
   else if (e.key === "k" || e.key === "K") { wantPlay = false; v.pause(); playIcon(); }
   else if (e.key === "l" || e.key === "L") { if (v.paused) toggle(); }
   else if (e.key === "j" || e.key === "J") { follow = true; seek(t - 5); }
 });
+// ← → één frame, ⇧ ← → een seconde, zoals in een montageprogramma: op de framegrens en de speler staat stil.
+function stepFrames(n) {
+  if (!v.paused || wantPlay) { wantPlay = false; v.pause(); playIcon(); }
+  follow = true;
+  seek((Math.round(now() * fps) + Math.round(n)) / fps);
+}
 function stepBlock(dir) {
   const t = now();
   let i = dir > 0 ? blocks.findIndex(b => b.start > t + 0.05) : -1;
