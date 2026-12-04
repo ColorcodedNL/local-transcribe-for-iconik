@@ -1,13 +1,13 @@
 # Local Transcribe
 
 > [!IMPORTANT]
-> **New in 0.8: transcripts for Adobe Premiere.** Transcribe once, and Premiere has the text with speakers in its Text panel, ready for Text-Based Editing and captions, without transcribing again.
+> **New in 0.9: find and replace, and a correction list.** Fix a word Whisper keeps getting wrong everywhere at once, and once only.
 >
-> - **Turn it on** under Settings › Integrations, **+**, **Premiere**. Every transcription then also writes `clip.premiere.json`.
-> - **Local files and Iconik assets:** the Premiere file goes with the transcript, or next to the media on the Iconik storage.
-> - **Make them now** adds a Premiere file for every transcript you already have.
+> - **Find and replace in Refine:** Cmd+F, Option+Cmd+F, Replace all as one undo step. Words keep their timing, and the subtitles follow.
+> - **Correction list** (Settings › Words): wrong → right, applied to every new transcription. Add from Refine with one click after Replace all or with a right-click on a word. Share it between Macs through a folder they all see.
+> - **Editing like an NLE:** ← → step a frame, ↑ ↓ jump a block, + − zoom, \\ fits the whole recording.
 >
-> Apps on 0.7.1 install 0.8 with one click. Apps on 0.7.0 or older take the `.dmg` from the [latest release](../../releases/latest). New in 0.7: your own files without Iconik, watch folders and subtitles with every transcription.
+> Apps on 0.7.1 or newer install 0.9 with one click. Apps on 0.7.0 or older take the `.dmg` from the [latest release](../../releases/latest). New in 0.8: transcripts for Adobe Premiere.
 
 ![The job list: a dropped folder as a group, a watch folder and finished jobs](docs/images/app-jobs.png)
 
@@ -69,11 +69,13 @@ The transcript format is described in [`docs/format/`](docs/format/), with a JSO
 
 Refine opens a transcript in the app window: the original on the left, the blocks on the right, and a timeline with the text blocks, the speakers and every audio track as a waveform. Open it with **Refine** on a finished job.
 
-- **Playback** straight from the file. WebKit cannot play most camera formats, so the app converts short pieces with its own ffmpeg while you watch. Space, the arrow keys and J K L work as in an editor; the headphone button plays a single track.
+- **Playback** straight from the file. WebKit cannot play most camera formats, so the app converts short pieces with its own ffmpeg while you watch. Space, J K L, ← → (a frame, a second with Shift), ↑ ↓ (a block), + − (zoom) and \\ (the whole recording) work as in an editor; the headphone button plays a single track.
 - **Text.** Double-click a block to type. Unchanged words keep their timing; changed words take the time of what they replace and count as checked. Enter splits at the cursor, Backspace at the start merges, cmd+Enter keeps, Esc cancels.
 - **Timeline.** S splits at the playhead, M merges with the next block, N adds a block. Drag the edges of a block to adjust its timing.
 - **Speakers.** Rename them in the speaker bar. Right-click selected words to move them to another speaker (the block is split), or right-click a block to move all of it.
 - **Saving.** Changes are kept as a draft on the Mac, with undo and redo. **Save** writes the correction next to the media. The original stays on the Mac and **Put original back** restores it.
+- **Find and replace.** Cmd+F finds, Option+Cmd+F replaces; whole words and match case are options. Replace all is one undo step, words keep their timing, and a replacement reaches the subtitles too (and the other way round).
+- **Correction list.** Settings › Words holds pairs wrong → right that every new transcription applies right after transcribing. The transcript stays a Whisper transcription with a count of the replacements in `engine.replacements`; the raw transcript is kept on the Mac as the original. Add a pair from Refine after Replace all or with a right-click on a word; **Apply correction list…** applies it to an older transcript. A shared folder (Nextcloud, iCloud Drive, a network drive) keeps the list the same on every Mac, merged per entry; CSV import and export for anyone else.
 - **Spelling.** The edit field checks spelling in the transcript's language while you type, and the macOS Writing Tools work in it.
 
 A new transcription skips a corrected file; put the original back first to transcribe again. The job list shows **Refined** and **Draft**.

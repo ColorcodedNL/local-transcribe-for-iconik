@@ -84,13 +84,27 @@
 <p>Met Refine kijk je een transcript na naast het origineel. Links speelt de video, rechts staan de tekstblokken en onderin staat een tijdlijn met de tekstblokken, de sprekers en elk audiospoor als golfvorm. Open het met <b>Refine</b> bij een afgeronde opdracht.</p>
 <figure><img src="images/refine.jpg" alt=""></figure>
 <h3>Afspelen</h3>
-<p>Het origineel speelt rechtstreeks uit het bestand. Klik op een blok of op de tijdlijn om daarheen te springen. Spatie speelt en pauzeert, de pijltjes springen een seconde (vijf met Shift), Option met een pijltje springt een blok en J, K en L werken zoals in een montageprogramma. Met het koptelefoonknopje bij een spoor hoor je alleen dat spoor; standaard hoor je de mix van de sporen die de app gebruikte.</p>
+<p>Het origineel speelt rechtstreeks uit het bestand. Klik op een blok of op de tijdlijn om daarheen te springen. Spatie speelt en pauzeert, ← en → gaan één frame (een seconde met Shift), ↑ en ↓ springen naar het vorige of volgende blok en J, K en L werken zoals in een montageprogramma. Met + en − zoom je de tijdlijn in en uit, \ toont de hele opname (nog eens drukken zet de zoom terug). Met het koptelefoonknopje bij een spoor hoor je alleen dat spoor; standaard hoor je de mix van de sporen die de app gebruikte.</p>
 <h3>Tekst aanpassen</h3>
 <ul>
 <li>Dubbelklik op een blok (of druk op Enter) om te typen. Woorden die gelijk blijven, houden hun tijd. Een veranderd woord krijgt de tijd van het woord dat het vervangt en telt als nagekeken.</li>
 <li><b>Enter</b> splitst het blok bij de cursor, <b>Backspace</b> aan het begin voegt het samen met het vorige blok, <b>Delete</b> aan het eind met het volgende. <b>Cmd+Enter</b> of ergens anders klikken bewaart de wijziging, <b>Esc</b> breekt af.</li>
 <li>Op de tijdlijn: <b>S</b> splitst het blok onder de afspeelkop, <b>M</b> voegt samen met het volgende blok, <b>N</b> zet een blok op een lege plek. Sleep de randen van het gekozen blok om de tijd aan te passen.</li>
 <li>Het invoerveld controleert de spelling in de taal van het transcript terwijl je typt en de Schrijfhulp van macOS werkt erin.</li>
+</ul>
+<h3>Zoeken en vervangen</h3>
+<ul>
+<li>Cmd+F, het vergrootglas rechtsboven of Wijzig › Zoek opent de zoekbalk. Cmd+G en Shift+Cmd+G gaan naar de volgende en vorige treffer. Standaard zoekt hij hele woorden zonder op hoofdletters te letten; beide kun je in de balk omzetten.</li>
+<li>Option+Cmd+F, of <b>Vervangen</b> in de balk, opent ook het vervangveld. <b>Vervang</b> doet één treffer, <b>Vervang alles</b> alles tegelijk in één ongedaan-stap. Woorden houden hun tijd; een vervangen woord krijgt de tijd van wat het vervangt.</li>
+<li>Een vervanging in het transcript komt ook in de ondertitels, en een vervanging in de ondertitels ook in het transcript. Gewoon typen in een ondertitel blijft in de ondertitels, want dat is meestal inkorten om te kunnen lezen.</li>
+</ul>
+<h3>De correctielijst</h3>
+<p>Een woord dat Whisper steeds verkeerd schrijft, zet je één keer in de correctielijst: fout → goed. Daarna vervangt de app het bij elke nieuwe transcriptie, direct na het transcriberen. Het transcript blijft een transcriptie van Whisper (niet "gecorrigeerd"), met erbij hoeveel woorden de lijst verving; het rauwe transcript blijft op deze Mac als origineel.</p>
+<ul>
+<li>Na <b>Vervang alles</b> vraagt de zoekbalk of de vervanging ook in de correctielijst moet. Eén klik op <b>Voeg toe</b>.</li>
+<li>Klik met de rechtermuisknop op een woord en kies <b>aan de correctielijst toevoegen…</b>. Typ de goede schrijfwijze in het vervangveld en klik op <b>Voeg toe</b>.</li>
+<li><b>Correctielijst toepassen…</b> onder het vervangveld past de lijst toe op een transcript dat al bestond. Je ziet eerst hoeveel woorden er veranderen.</li>
+<li>De hele lijst staat in Instellingen › Woorden.</li>
 </ul>
 <h3>Sprekers</h3>
 <ul>
@@ -168,6 +182,7 @@
 <li><b>Algemeen</b>: de taal van de app, <b>Opstarten bij inloggen</b> en de modellen.</li>
 <li><b>Transcriptie</b>: de gesproken taal (standaard <b>Herken per opdracht</b>; met herkennen aan verwacht de app de talen die je aanvinkt en een fragment dat als een andere taal wordt herkend met minder dan tien woorden, vaak muziek of geruis, wordt overgeslagen), de grenzen voor gevolgde mappen en automatisch transcriberen (wanneer de Mac ruimte heeft) en bij Refine de originelen op deze Mac.</li>
 <li><b>Bestanden</b>: waar transcripten komen, ook alleen audio, ondertitels bij elke transcriptie, gevolgde mappen en andere plekken.</li>
+<li><b>Woorden</b>: de correctielijst. Toevoegen, een regel aanklikken om hem te wijzigen, verwijderen (met ongedaan maken) en zoeken. Met <b>Kies een map…</b> deel je de lijst met andere Macs: kies een map die ze allemaal zien, zoals Nextcloud, iCloud Drive of een netwerkschijf. Elke Mac die dezelfde map kiest heeft dezelfde lijst, en veranderingen van twee Macs tegelijk raken niet kwijt. Met CSV importeren en exporteren geef je de lijst aan iemand zonder die map.</li>
 <li><b>Integraties</b>: Iconik, zie deel 2.</li>
 </ul>
 

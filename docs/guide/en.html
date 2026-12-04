@@ -84,13 +84,27 @@
 <p>Refine lets you check a transcript next to the original. The video plays on the left, the text blocks are on the right, and below is a timeline with the text blocks, the speakers and every audio track as a waveform. Open it with <b>Refine</b> on a finished job.</p>
 <figure><img src="images/refine.jpg" alt=""></figure>
 <h3>Playback</h3>
-<p>The original plays straight from the file. Click a block or the timeline to jump there. Space plays and pauses, the arrow keys jump a second (five with Shift), Option with an arrow jumps a block, and J, K and L work as in an editing program. The headphone button on a track plays only that track; by default you hear the mix of the tracks the app used.</p>
+<p>The original plays straight from the file. Click a block or the timeline to jump there. Space plays and pauses, ← and → step one frame (a second with Shift), ↑ and ↓ jump to the previous or next block, and J, K and L work as in an editing program. + and − zoom the timeline in and out, \ shows the whole recording (press again to go back to the zoom you had). The headphone button on a track plays only that track; by default you hear the mix of the tracks the app used.</p>
 <h3>Editing text</h3>
 <ul>
 <li>Double-click a block (or press Enter) to type. Words that stay the same keep their timing. A changed word takes the time of the word it replaces and counts as checked.</li>
 <li><b>Enter</b> splits the block at the cursor, <b>Backspace</b> at the start merges it with the previous block, <b>Delete</b> at the end with the next one. <b>Cmd+Enter</b> or clicking elsewhere keeps the edit, <b>Esc</b> cancels.</li>
 <li>On the timeline: <b>S</b> splits the block under the playhead, <b>M</b> merges with the next block, <b>N</b> adds a block in an empty spot. Drag the edges of the picked block to adjust its timing.</li>
 <li>The edit field checks spelling in the transcript's language while you type, and the macOS Writing Tools work in it.</li>
+</ul>
+<h3>Find and replace</h3>
+<ul>
+<li>Cmd+F, the magnifier at the top right or Edit › Find opens the find bar. Cmd+G and Shift+Cmd+G go to the next and previous match. By default it finds whole words and ignores case; both can be switched in the bar.</li>
+<li>Option+Cmd+F, or <b>Replace</b> in the bar, also opens the replace field. <b>Replace</b> does one match, <b>Replace all</b> does them all as one undo step. Words keep their timing; a replaced word takes the time of what it replaces.</li>
+<li>A replacement in the transcript also reaches the subtitles, and a replacement in the subtitles also reaches the transcript. Plain typing in a subtitle stays in the subtitles, because that is usually shortening for reading speed.</li>
+</ul>
+<h3>The correction list</h3>
+<p>A word Whisper keeps getting wrong goes into the correction list once: wrong → right. From then on the app replaces it in every new transcription, right after transcribing. The transcript stays a Whisper transcription (not "refined"), with a count of how many words the list replaced; the raw transcript stays on this Mac as the original.</p>
+<ul>
+<li>After <b>Replace all</b> the find bar asks whether the replacement should go into the correction list. One click on <b>Add</b>.</li>
+<li>Right-click a word and choose <b>Add to the correction list…</b>. Type the right spelling in the replace field and click <b>Add</b>.</li>
+<li><b>Apply correction list…</b> under the replace field applies the list to a transcript that already existed. You see how many words change first.</li>
+<li>The whole list is in Settings › Words.</li>
 </ul>
 <h3>Speakers</h3>
 <ul>
@@ -168,6 +182,7 @@
 <li><b>General</b>: the language of the app, <b>Open at login</b> and the models.</li>
 <li><b>Transcription</b>: the spoken language (default <b>Detect per job</b>; with detection on, the app expects the languages you tick, and a clip detected as another language with fewer than ten words, often music or noise, is skipped), the limits for watch folders and auto transcribe (when the Mac has room), and at Refine the originals kept on this Mac.</li>
 <li><b>Files</b>: where transcripts go, audio only too, subtitles with every transcription, watch folders and other places.</li>
+<li><b>Words</b>: the correction list. Add, click a rule to change it, remove (with undo) and search. <b>Choose a folder…</b> shares the list with other Macs: pick a folder they all see, such as Nextcloud, iCloud Drive or a network drive. Every Mac that picks the same folder has the same list, and changes from two Macs at once are not lost. CSV import and export hand the list to someone without that folder.</li>
 <li><b>Integrations</b>: Iconik, see part 2.</li>
 </ul>
 
