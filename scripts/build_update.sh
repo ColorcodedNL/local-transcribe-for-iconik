@@ -47,4 +47,4 @@ if [ "$SIGNED_WITH" != "$PUBLIC" ]; then
 fi
 $SIGN verify "$ZIP" --pub "$PUBLIC"
 echo "Klaar: $ZIP ($(du -h "$ZIP" | cut -f1)) en $ZIP.sig"
-echo "Bij de release:  gh release create v$VERSION <dmg> $ZIP $ZIP.sig --notes-file dist/notes-$VERSION.md"
+echo "Bij de release:  gh release create v$VERSION --title \"$VERSION\" <dmg> $ZIP $ZIP.sig dist/sbom-$VERSION.cdx.json --notes-file dist/notes-$VERSION.md"
