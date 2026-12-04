@@ -739,6 +739,7 @@ async function load(tab) {
   if (tab === "words") {   // geen instellingen uit het schema: de lijst zelf (en zo de laatste stand van de gedeelde map)
     const w = await fetch("/words").then(r => r.ok ? r.json() : null).catch(() => null);
     if (!w || tab !== current) return;
+    if (data.words && JSON.stringify(w) === JSON.stringify(data.words)) return;   // niets veranderd: niet opnieuw tekenen (scroll en focus blijven)
     if ($("wWrong") && ($("wWrong").value || $("wRight").value)) ui.wordDraft = wordDraft();   // half ingevuld: blijft staan
     data = {settings: [], values: {}, extra: {}, words: w};
     if (ui.word && !w.entries.some(e => e.id === ui.word)) { ui.word = ""; ui.wordDraft = null; }
@@ -909,10 +910,14 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
 // Iemand typt of kiest: dan niet opnieuw tekenen. Een schakelaar met focus telt niet, anders ververst de tab
 // na het omzetten niet meer tot er ergens anders geklikt wordt.
 const editing = () => document.activeElement.matches('input[type="text"], input[type="number"], select');
+// Woorden: Refine of een andere Mac (de gedeelde map) kan de lijst intussen veranderd hebben. Een leeg tekstveld
+// met focus telt niet als typen; load bewaart een half ingevulde regel en tekent alleen bij een verschil.
+const typing = () => editing() && !!document.activeElement.value;
 setInterval(() => {
-  if (current === "integrations" && $("sheet").hidden && !editing()) load(current);
+  if (!$("sheet").hidden) return;
+  if ((current === "integrations" && !editing()) || (current === "words" && !typing())) load(current);
 }, 3000);
-window.addEventListener("focus", () => { if ($("sheet").hidden && !editing()) load(current); });   // het hoofdvenster kan intussen iets veranderd hebben
+window.addEventListener("focus", () => { if ($("sheet").hidden && !(current === "words" ? typing() : editing())) load(current); });   // het hoofdvenster kan intussen iets veranderd hebben
 show(new URLSearchParams(location.search).get("tab") || remembered());
 // ?tab= geldt alleen bij het openen; daarna uit het adres, zodat opnieuw laden (taalwissel) op de huidige tab blijft.
 if (location.search) history.replaceState(null, "", location.pathname);

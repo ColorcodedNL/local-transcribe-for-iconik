@@ -837,6 +837,10 @@ with sync_playwright() as p:
         words.get_by_text("Alleen op deze Mac.").wait_for(timeout=5000)
         check("Woorden: stoppen met delen houdt de lijst", app_settings.stored("refine.words_folder") == "" and len(serve.words.rules()) == 4)
         serve.system.ask_folder = lambda prompt, start=None: asked_folder.append(prompt)
+        wrong.focus()   # een leeg veld met focus houdt het verversen niet tegen
+        serve.words.save({"wrong": "Tjar", "right": "Dchar"})   # zoals Voeg toe in Refine: een ander venster
+        words.locator("[data-word]", has_text="Tjar").wait_for(timeout=5000)
+        check("Woorden: een regel uit Refine verschijnt zonder van venster te wisselen", words.locator("[data-word]").count() == 5)
 
         # 11. Instellingen, Integraties: Iconik in de lijst, op afstand en automatisch, uit- en inloggen, − en +.
         # De opdrachten uit stap 5 staan nog in de rij (hier draait geen werker); met iets in de rij weigert de app
