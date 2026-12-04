@@ -457,6 +457,12 @@ with sync_playwright() as p:
         serve.add_local([str(media)])   # zoals de app een losgelaten map doorgeeft
         head = page.locator(".grp", has_text="Opnames")
         head.wait_for(timeout=5000)
+        try:   # de groep kan verschijnen voordat alle zeven rijen er zijn (gezien op de trage GitHub-runner)
+            page.wait_for_function("""() => [...document.querySelectorAll('.grp')].some(g =>
+                g.innerText.includes('7 bestanden: 7 wachten')) && document.querySelectorAll('.job.child').length === 5""",
+                timeout=5000)
+        except Exception:
+            pass   # de checks hieronder melden wat er wel staat
         check("map: één groep met de naam en de telling", "7 bestanden: 7 wachten" in head.inner_text(), head.inner_text())
         check("map: de eerste vijf eronder en 'toon alles'", page.locator(".job.child").count() == 5
               and page.get_by_role("button", name="toon alles").count() == 1)
