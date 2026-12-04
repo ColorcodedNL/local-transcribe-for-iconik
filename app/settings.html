@@ -103,6 +103,7 @@ button.link { all: unset; color: var(--accent-text); cursor: pointer; }
 .wrow .w { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wrow .arrow { color: var(--muted); }
 .wrow .by { color: var(--muted); font-size: 11px; flex: none; }
+.wrow .btn { flex: none; padding: 2px 10px; font-size: 12px; }   /* Verwijder, alleen in de gekozen regel */
 .wtools { display: flex; align-items: center; gap: 8px; padding: 7px 14px; border-top: 1px solid var(--line); }
 .wtools input[type=text] { width: 190px; -webkit-user-select: text; user-select: text; }
 .wtools .grow { flex: 1; }
@@ -146,7 +147,7 @@ const TEXT = {
     wEmpty: "Nog geen woorden. Vul hierboven een foute en een goede schrijfwijze in.", wNoMatch: "Niets gevonden.",
     wCount: n => n === 1 ? "1 woord" : `${n} woorden`, wTagCase: "Aa", wTagCaseL: "hoofdlettergevoelig", wTagPart: "ook in woorden", wTagPartL: "ook midden in een langer woord",
     wNothing: "(weghalen)", wBy: who => `door ${who}`,
-    wRemoved: (a, b) => `${a} → ${b} verwijderd.`, wUndo: "Ongedaan maken", wBad: "Vul een foute schrijfwijze in (hooguit 200 tekens).",
+    wRemoved: (a, b) => `${a} → ${b} verwijderd.`, wUndo: "Ongedaan maken", wBad: "Vul een foute schrijfwijze in (hooguit 200 tekens).", wSame: "Fout en goed zijn hetzelfde: deze regel zou niets veranderen.",
     wShare: "Delen", wShareSub: "Kies een map die alle Macs zien (Nextcloud, iCloud Drive, een netwerkschijf). Elke Mac die dezelfde map kiest, heeft dezelfde lijst; veranderingen van twee Macs tegelijk raken niet kwijt.",
     wFolder: "Gedeelde map", wOnlyHere: "Alleen op deze Mac.", wChoose: "Kies een map…", wOtherFolder: "Andere map…", wStop: "Stop met delen",
     wStatus: {shared: "Gedeeld: de lijst in deze map geldt.", offline: "De map is nu niet te bereiken. De lijst van deze Mac geldt; bij de volgende keer wordt alles samengevoegd.",
@@ -240,7 +241,7 @@ const TEXT = {
     wEmpty: "No words yet. Fill in a wrong and a right spelling above.", wNoMatch: "Nothing found.",
     wCount: n => n === 1 ? "1 word" : `${n} words`, wTagCase: "Aa", wTagCaseL: "match case", wTagPart: "inside words too", wTagPartL: "also inside a longer word",
     wNothing: "(remove)", wBy: who => `by ${who}`,
-    wRemoved: (a, b) => `${a} → ${b} removed.`, wUndo: "Undo", wBad: "Fill in a wrong spelling (200 characters at most).",
+    wRemoved: (a, b) => `${a} → ${b} removed.`, wUndo: "Undo", wBad: "Fill in a wrong spelling (200 characters at most).", wSame: "Wrong and right are the same: this rule would change nothing.",
     wShare: "Sharing", wShareSub: "Choose a folder every Mac can see (Nextcloud, iCloud Drive, a network drive). Every Mac that picks the same folder has the same list; changes from two Macs at once are not lost.",
     wFolder: "Shared folder", wOnlyHere: "Only on this Mac.", wChoose: "Choose a folder…", wOtherFolder: "Other folder…", wStop: "Stop sharing",
     wStatus: {shared: "Shared: the list in this folder applies.", offline: "The folder cannot be reached right now. This Mac's list applies; everything is merged next time.",
@@ -655,16 +656,16 @@ function drawWords() {
     + `<label><input type="checkbox" id="wWhole" ${draft.whole ? "checked" : ""}>${esc(T.wWhole)}</label>`
     + `<button class="btn primary" id="wAdd">${esc(editing ? T.wSave : T.wAdd)}</button>`
     + (editing ? `<button class="btn" id="wNew">${esc(T.wNew)}</button>` : "")
-    + (ui.wordBad ? `<div class="err" style="flex-basis:100%">${esc(T.wBad)}</div>` : "") + `</div>`;
+    + (ui.wordBad ? `<div class="err" style="flex-basis:100%">${esc(ui.wordBad === "same" ? T.wSame : T.wBad)}</div>` : "") + `</div>`;
   const rows = shown.map(e => `<div class="wrow" data-word="${esc(e.id)}" aria-selected="${e.id === ui.word}">`
     + `<div class="w">${esc(e.wrong)} <span class="arrow">→</span> ${e.right ? esc(e.right) : `<span class="state">${esc(T.wNothing)}</span>`}</div>`
     + (e.case ? `<span class="tag" title="${esc(T.wTagCaseL)}">${esc(T.wTagCase)}</span>` : "")
     + (e.whole ? "" : `<span class="tag" title="${esc(T.wTagPartL)}">${esc(T.wTagPart)}</span>`)
-    + (e.by ? `<span class="by">${esc(T.wBy(e.by))}</span>` : "") + `</div>`).join("");
+    + (e.by ? `<span class="by">${esc(T.wBy(e.by))}</span>` : "")
+    + (e.id === ui.word ? `<button class="btn" id="wRemove">${esc(T.wRemove)}</button>` : "") + `</div>`).join("");
   const empty = list.length ? T.wNoMatch : T.wEmpty;
   const tools = `<div class="wtools"><input type="text" id="wFilter" placeholder="${esc(T.wFilter)}" aria-label="${esc(T.wFilter)}" value="${esc(ui.wordFilter || "")}">`
-    + `<span class="state grow">${esc(T.wCount(list.length))}</span>`
-    + `<button class="btn" id="wRemove" ${editing ? "" : "disabled"}>${esc(T.wRemove)}</button></div>`;
+    + `<span class="state grow">${esc(T.wCount(list.length))}</span></div>`;
   const note = ui.wordNote ? `<div class="wtools"><span class="state">${esc(ui.wordNote.text)}</span>`
     + (ui.wordNote.undo ? ` <button class="link" id="wUndo">${esc(T.wUndo)}</button>` : "") + `</div>` : "";
   const listBox = `<div class="gh">${esc(T.wTitle)}</div><div class="gsub">${esc(T.wSub)}</div><div class="grp">${editor}`
@@ -689,6 +690,8 @@ async function wordsCall(path, body) {
 async function saveWord() {
   const d = wordDraft();
   if (!d.wrong.trim()) { ui.wordBad = true; ui.wordDraft = d; draw(); $("wWrong").focus(); return; }
+  const norm = t => String(t || "").replace(/\s+/g, " ").trim();
+  if (norm(d.wrong) === norm(d.right)) { ui.wordBad = "same"; ui.wordDraft = d; draw(); $("wWrong").focus(); return; }
   const r = await wordsCall("/words/save", ui.word ? {...d, id: ui.word} : d);
   if (!r.ok) { ui.wordBad = true; ui.wordDraft = d; draw(); return; }
   ui.wordBad = false; ui.wordDraft = null; ui.word = ""; ui.wordNote = null;

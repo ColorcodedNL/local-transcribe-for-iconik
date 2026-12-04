@@ -332,7 +332,7 @@ class Store:
         """Een regel toevoegen of veranderen. `data`: wrong, right, case, whole en eventueel id. Bestaat er al een
         regel met dezelfde fout-kant, dan wordt die veranderd. Geeft de bewaarde regel, of None als hij niet deugt."""
         entry = from_dict({**(data if isinstance(data, dict) else {}), "deleted": False})
-        if entry is None:
+        if entry is None or entry.wrong == entry.right:   # verandert niets: niet bewaren
             return None
         given = isinstance(data.get("id"), str) and data["id"] == entry.id
 

@@ -85,6 +85,8 @@ check("dezelfde fout-kant verandert de bestaande regel", again.id == uni.id and 
       and mac_a.rules()[0].right == "Café!" and mac_a.rules()[0].by == "Mac B", mac_a.rules())
 check("een lege fout-kant wordt geweigerd", mac_a.save({"wrong": "  ", "right": "x"}) is None)
 check("te lang wordt geweigerd", mac_a.save({"wrong": "x" * 201, "right": "y"}) is None)
+check("fout gelijk aan goed wordt geweigerd (verandert niets)", mac_a.save({"wrong": "Mocro  Maffia", "right": "Mocro Maffia"}) is None)
+check("alleen hoofdletters anders mag wel", vocabulary.Store(tmp / "c" / "words.json").save({"wrong": "mocro", "right": "Mocro", "case": True}) is not None)
 
 # Tegelijk: de map is even weg op Mac B, beide Macs veranderen iets.
 folder["b"] = str(tmp / "weg")
