@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 APP = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build" / "Local Transcribe.app"
 RES = APP / "Contents" / "Resources"
-REPO = "ColorcodedNL/local-transcribe-for-iconik"
+REPO = "ColorcodedNL/local-transcribe"
 
 
 def search(path, pattern):
