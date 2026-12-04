@@ -74,7 +74,7 @@ button.x { font: inherit; background: none; border: 0; color: var(--muted); padd
 .sheet .btn { font: inherit; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
 .sheet .go.danger { background: var(--bad); }
 .top { display: flex; gap: 10px; align-items: baseline; }
-.title[data-asset] { cursor: pointer; } .title[data-asset]:hover { color: var(--accent); }
+.title[data-asset], .title[data-reveal] { cursor: pointer; } .title[data-asset]:hover, .title[data-reveal]:hover { color: var(--accent); }
 .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550;
          -webkit-user-select: text; user-select: text; }
 .state { color: var(--muted); white-space: nowrap; }
@@ -486,6 +486,7 @@ $("list").onclick = e => {
   const s = e.target.closest("[data-subtitles]"); if (s) { location.href = "/refine?item=" + encodeURIComponent(s.dataset.subtitles) + "&tab=subtitles"; return; }
   const r = e.target.closest("[data-refine]"); if (r) { location.href = "/refine?item=" + encodeURIComponent(r.dataset.refine); return; }
   const a = e.target.closest("[data-asset]"); if (a && !window.getSelection().toString()) { act(openAsset(a.dataset.asset, a.dataset.item)); return; }
+  const f = e.target.closest("[data-reveal]"); if (f && !window.getSelection().toString()) { act("/local/reveal?n=" + f.dataset.reveal); return; }   // lokaal: net als de link naar Iconik
   const b = e.target.closest("[data-toggle]"); if (b) { open[b.dataset.toggle] = b.dataset.open !== "1"; tick(); return; }
   const j = e.target.closest(".job"); if (j) select(Number(j.id.slice(4)) === selected ? null : Number(j.id.slice(4)));
 };
@@ -571,7 +572,7 @@ function row(job, isOpen) {
   const rf = job.refine || {};
   const marks = (rf.refined ? `<span class="tag">${T.refinedTag}</span>` : "") + (rf.draft ? `<span class="tag draft">${T.draftTag}</span>` : "")
     + (rf.subtitles ? `<button class="tag jump" data-subtitles="${esc(job.item)}" title="${T.subtitlesOpen}">${T.subtitlesTag}</button>` : "");
-  let html = `<div class="top"><div class="title"${job.asset_id ? ` data-asset="${esc(job.asset_id)}" data-item="${esc(job.item || "")}" title="${T.openIconik}"` : ""}>${esc(job.title || job.asset_id)}</div>${job.source ? `<span class="tag source">${esc(job.source)}</span>` : ""}${mixed && !job.group ? `<span class="tag kind">${job.local ? T.local : "Iconik"}</span>` : ""}${job.auto ? `<span class="tag">${T.autoTag}</span>` : ""}${marks}${refine}${toggle}<div class="state ${job.gone ? "gone" : job.status}">${esc(state)}<span class="el"></span></div>${job.n === selected && removable(job) ? `<button class="x" data-remove="${job.n}" aria-label="${T.removeRow}" title="${T.removeRow}">✕</button>` : ""}</div>`;
+  let html = `<div class="top"><div class="title"${job.asset_id ? ` data-asset="${esc(job.asset_id)}" data-item="${esc(job.item || "")}" title="${T.openIconik}"` : job.local && !job.gone ? ` data-reveal="${job.n}" title="${T.reveal}"` : ""}>${esc(job.title || job.asset_id)}</div>${job.source ? `<span class="tag source">${esc(job.source)}</span>` : ""}${mixed && !job.group ? `<span class="tag kind">${job.local ? T.local : "Iconik"}</span>` : ""}${job.auto ? `<span class="tag">${T.autoTag}</span>` : ""}${marks}${refine}${toggle}<div class="state ${job.gone ? "gone" : job.status}">${esc(state)}<span class="el"></span></div>${job.n === selected && removable(job) ? `<button class="x" data-remove="${job.n}" aria-label="${T.removeRow}" title="${T.removeRow}">✕</button>` : ""}</div>`;
   if (job.status === "plek" && !job.group) html += `<div class="place"><span class="why">${esc(placeError[job.n] || job.message)}</span>${placeButtons(job.n)}</div>`;
   else if (job.status === "plek") html += `<div class="msg">${esc(job.where || "")}</div>`;
   else if (msg) html += `<div class="msg ${job.status === "fout" ? "fout" : ""}">${esc(msg)}</div>`;

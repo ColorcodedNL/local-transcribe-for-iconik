@@ -519,6 +519,9 @@ with sync_playwright() as p:
         page.get_by_role("menuitem", name="Toon in Finder").click()
         page.wait_for_timeout(300)
         check("rechtsklik op een lokale regel: Toon in Finder", revealed == [str(loose)], revealed)
+        page.locator(".job", has_text="los.wav").locator(".title").click()
+        page.wait_for_timeout(300)
+        check("klik op de naam van een lokale regel: Toon in Finder, zoals de link naar Iconik", revealed == [str(loose)] * 2, revealed)
         # Ook het transcript naast de media (stap 6f): een vinkje, standaard uit; naar de prullenmand.
         import subtitles as subs_mod
         loose_job = next(j for j in serve.jobs if j.title == "los.wav")
