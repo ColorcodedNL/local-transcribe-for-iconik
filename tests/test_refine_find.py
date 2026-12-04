@@ -87,18 +87,21 @@ with sync_playwright() as p:
         count = lambda: page.locator("#findCount").inner_text()   # noqa: E731
         hits = lambda: ev("[...document.querySelectorAll('#list .hit')].map(e => e.textContent)")   # noqa: E731
 
-        # 1. De knop staat er, de balk nog niet.
-        check("start: vergrootglas zichtbaar, met de sneltoets in de tooltip",
-              page.locator("#findBtn").is_visible() and page.get_attribute("#findBtn", "title") == "Zoeken en vervangen (⌘F)", page.get_attribute("#findBtn", "title"))
-        check("start: de zoekbalk is dicht", not page.locator("#findBar").is_visible())
+        # 1. Geen vergrootglas: het zoekveld staat altijd bovenaan, de opties nog dicht.
+        check("start: geen vergrootglas meer", page.locator("#findBtn").count() == 0)
+        check("start: het zoekveld staat open, met ⌘F erin", page.locator("#findIn").is_visible()
+              and page.get_attribute("#findIn", "placeholder") == "Zoek in de tekst (⌘F)", page.get_attribute("#findIn", "placeholder"))
+        check("start: opties, telling en knoppen nog dicht", not page.locator("#findOpts").is_visible()
+              and not page.locator("#findClose").is_visible() and not page.locator("#findNext").is_visible())
 
         # 2. ⌘F opent de balk met de cursor erin; typen zoekt meteen.
         page.locator("#list").click(position={"x": 5, "y": 5})
         page.keyboard.press(f"{MOD}+f")
         check("⌘F: balk open, cursor in het zoekveld", page.locator("#findBar").is_visible() and ev("document.activeElement.id") == "findIn")
-        check("⌘F: vervangen dicht, maar de knop Vervangen staat in beeld", not page.locator("#replRow").is_visible()
-              and page.locator("#findMore").is_visible() and page.locator("#findMore").inner_text() == "Vervangen")
+        check("⌘F: vervangen dicht", not page.locator("#replRow").is_visible())
         page.keyboard.type("kafee")
+        check("typen klapt de opties open, met de knop Vervangen", page.locator("#findOpts").is_visible()
+              and page.locator("#findMore").inner_text() == "Vervangen" and page.locator("#findClose").is_visible())
         check("zoeken: hele woorden en zonder hoofdletters, met een komma erachter", count() == "1 van 3" and hits() == ["Kafee", "Kafee,", "kafee."], f"{count()} {hits()}")
         check("zoeken: de eerste treffer is gekozen", ev("picked") == 0 and ev("finder.cur") == 0)
         check("zoeken: typen is geen sneltoets (geen splitsen, geen wijziging)", ev("edits") == 0 and ev("blocks.length") == 4)
@@ -136,13 +139,13 @@ with sync_playwright() as p:
         page.fill("#findIn", "je?")
         check("leestekens worden letterlijk gezocht", count() == "1 van 1" and hits() == ["je?"], f"{count()} {hits()}")
 
-        # 7. Esc sluit; de kleuren zijn weg. De knop opent en sluit ook.
+        # 7. Esc wist de zoekterm; de kleuren zijn weg, de opties klappen dicht, het veld blijft staan. De X doet hetzelfde.
         page.keyboard.press("Escape")
-        check("Esc: balk dicht, geen treffers meer gekleurd", not page.locator("#findBar").is_visible() and not hits())
-        page.click("#findBtn")
-        check("de knop opent de balk, met de vorige zoekterm", page.locator("#findBar").is_visible() and page.input_value("#findIn") == "je?" and count() == "1 van 1", count())
-        page.click("#findBtn")
-        check("de knop sluit hem weer", not page.locator("#findBar").is_visible() and page.get_attribute("#findBtn", "aria-pressed") == "false")
+        check("Esc: zoekterm weg, geen treffers meer gekleurd, opties dicht", page.input_value("#findIn") == "" and not hits()
+              and not page.locator("#findOpts").is_visible() and page.locator("#findIn").is_visible())
+        page.fill("#findIn", "je?")
+        page.click("#findClose")
+        check("de X wist ook", page.input_value("#findIn") == "" and not hits() and not page.locator("#findOpts").is_visible())
 
         # 8. Een geselecteerd woord in de lijst wordt de zoekterm.
         ev("""(() => { const w = document.querySelector('#b2 .w[data-w="2"]'), r = document.createRange();
@@ -152,8 +155,6 @@ with sync_playwright() as p:
 
         # 9. Na een bewerking telt de balk opnieuw.
         page.fill("#findIn", "kafee")
-        page.keyboard.press("Escape")
-        page.keyboard.press(f"{MOD}+f")
         ev("change(() => { blocks[3].words = retime(blocks[3], 'Dan zie ik je straks.'); blocks[3].text = ''; })")
         check("na een bewerking: de telling klopt weer", count().endswith("van 2"), count())
 
@@ -163,7 +164,6 @@ with sync_playwright() as p:
               and ev("document.activeElement.id") == "replIn")
         page.click("#findMore")
         check("en weer dicht", not page.locator("#replRow").is_visible())
-        page.keyboard.press("Escape")
         page.click("#b0 .nr")                                 # zoeken begint bij het gekozen blok
         page.keyboard.press(f"Alt+{MOD}+f")
         check("⌥⌘F: balk met vervangen open, cursor in het vervangveld",
